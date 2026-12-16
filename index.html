@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мои тренировки</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin: 0;
+            color: #e0e0e0;
+        }
+
+        .settings-btn {
+            background: #1e293b;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .settings-btn:active {
+            transform: scale(0.9);
+            background: #334155;
+        }
+
+        .counter-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            width: 100%;
+            max-width: 400px;
+            border-radius: 24px;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+        }
+
+        .counter-number {
+            font-size: 96px;
+            font-weight: 800;
+            line-height: 1;
+            margin: 0;
+            color: #4ade80;
+            transition: color 0.3s;
+        }
+
+        .counter-number.zero {
+            color: #f87171;
+        }
+
+        .counter-text {
+            font-size: 18px;
+            color: #cbd5e1;
+            margin-top: 10px;
+        }
+
+        .buttons-container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 18px;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            width: 100%;
+        }
+
+        button:active {
+            transform: scale(0.97);
+            opacity: 0.8;
+        }
+
+        .btn-primary {
+            background-color: #4ade80;
+            color: #064e3b;
+        }
+
+        .btn-undo {
+            background-color: #fbbf24;
+            color: #78350f;
+        }
+
+        .btn-reset {
+            background-color: #334155;
+            color: #f8fafc;
+        }
+
+        .history-card {
+            background-color: #1e293b;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .history-title {
+            font-size: 18px;
+            margin: 0 0 15px 0;
+            color: #94a3b8;
+        }
+
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background-color: #0f172a;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+        }
+
+        .history-date { color: #e2e8f0; }
+        .history-time { color: #64748b; }
+        
+        .empty-history {
+            color: #64748b;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Модальное окно настроек */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 30px 25px;
+            width: 100%;
+            max-width: 360px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        .modal h2 {
+            margin: 0 0 10px 0;
+            font-size: 22px;
+            color: #f8fafc;
+        }
+
+        .modal p {
+            margin: 0 0 20px 0;
+            color: #94a3b8;
+            font-size: 15px;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 16px;
+            font-size: 20px;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            background: #0f172a;
+            color: #ffffff;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .modal input:focus {
+            outline: none;
+            border-color: #4ade80;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            padding: 14px;
+            font-size: 16px;
+        }
+
+        .btn-cancel {
+            background-color: #334155;
+            color: #f8fafc;
+        }
+
+        .btn-save {
+            background-color: #4ade80;
+            color: #064e3b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>💪 Мои тренировки</h1>
+        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+    </div>
+
+    <div class="counter-card">
+        <p class="counter-number" id="counter">4</p>
+        <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
+    </div>
+
+    <div class="buttons-container">
+        <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
+        <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
+        <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
+    </div>
+
+    <div class="history-card">
+        <h3 class="history-title">История посещений</h3>
+        <ul class="history-list" id="historyList">
+            <li class="empty-history">Пока нет посещений</li>
+        </ul>
+    </div>
+
+    <!-- Модальное окно настроек -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2>⚙️ Настройки</h2>
+            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
+            <input type="number" id="workoutsInput" min="1" max="999" value="4">
+            <div class="modal-buttons">
+                <button class="btn-cancel" id="cancelBtn">Отмена</button>
+                <button class="btn-save" id="saveBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Значение по умолчанию
+        const DEFAULT_WORKOUTS = 4;
+        
+        let totalWorkouts = DEFAULT_WORKOUTS;
+        let remaining = DEFAULT_WORKOUTS;
+        let history = [];
+
+        const counterEl = document.getElementById('counter');
+        const counterTextEl = document.getElementById('counterText');
+        const historyListEl = document.getElementById('historyList');
+        const markBtn = document.getElementById('markBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const workoutsInput = document.getElementById('workoutsInput');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const saveBtn = document.getElementById('saveBtn');
+
+        // Загрузка данных из памяти телефона
+        function loadData() {
+            const savedData = localStorage.getItem('workoutTracker');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
+                remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
+                history = data.history || [];
+            }
+            updateUI();
+        }
+
+        // Сохранение данных
+        function saveData() {
+            localStorage.setItem('workoutTracker', JSON.stringify({ 
+                totalWorkouts, 
+                remaining, 
+                history 
+            }));
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            counterEl.textContent = remaining;
+            counterTextEl.textContent = `из ${totalWorkouts} тренировок осталось`;
+            
+            if (remaining === 0) {
+                counterEl.classList.add('zero');
+            } else {
+                counterEl.classList.remove('zero');
+            }
+
+            undoBtn.style.display = history.length > 0 ? 'block' : 'none';
+
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<li class="empty-history">Пока нет посещений</li>';
+            } else {
+                historyListEl.innerHTML = history.map(item => `
+                    <li class="history-item">
+                        <span class="history-date">${item.date}</span>
+                        <span class="history-time">${item.time}</span>
+                    </li>
+                `).reverse().join('');
+            }
+        }
+
+        // Отметить тренировку
+        markBtn.addEventListener('click', () => {
+            if (remaining <= 0) {
+                alert('Абонемент закончился! Оплатите новый период.');
+                return;
+            }
+
+            remaining--;
+            const now = new Date();
+            const options = { day: 'numeric', month: 'long' };
+            const dateStr = now.toLocaleDateString('ru-RU', options);
+            const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            
+            history.push({ date: dateStr, time: timeStr });
+            saveData();
+            updateUI();
+        });
+
+        // Отменить последнюю тренировку
+        undoBtn.addEventListener('click', () => {
+            if (history.length > 0) {
+                if(confirm('Отменить последнюю отмеченную тренировку?')) {
+                    history.pop();
+                    remaining++;
+                    saveData();
+                    updateUI();
+                }
+            }
+        });
+
+        // Сброс периода
+        resetBtn.addEventListener('click', () => {
+            if(confirm(`Сбросить счетчик до ${totalWorkouts} тренировок и очистить историю?`)) {
+                remaining = totalWorkouts;
+                history = [];
+                saveData();
+                updateUI();
+            }
+        });
+
+        // Открыть настройки
+        settingsBtn.addEventListener('click', () => {
+            workoutsInput.value = totalWorkouts;
+            modalOverlay.classList.add('active');
+        });
+
+        // Закрыть настройки (Отмена)
+        cancelBtn.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+
+        // Закрыть по клику на фон
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        // Сохранить настройки
+        saveBtn.addEventListener('click', () => {
+            const newValue = parseInt(workoutsInput.value);
+            
+            if (isNaN(newValue) || newValue < 1) {
+                alert('Введите число больше 0');
+                return;
+            }
+
+            if (newValue > 999) {
+                alert('Максимум 999 тренировок');
+                return;
+            }
+
+            if (confirm(`Начать новый период с ${newValue} тренировками? Текущая история будет очищена.`)) {
+                totalWorkouts = newValue;
+                remaining = newValue;
+                history = [];
+                saveData();
+                updateUI();
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        // Инициализация
+        loadData();
+    </script>
+</body>
+</html>
