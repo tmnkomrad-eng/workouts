@@ -21,7 +21,6 @@
         <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
     </div>
 
-    <!-- Экран входа -->
     <div id="loginScreen" class="login-screen">
         <div class="login-card">
             <h2>Войдите, чтобы синхронизировать данные</h2>
@@ -33,7 +32,6 @@
         </div>
     </div>
 
-    <!-- Основной контент -->
     <div id="appContent" style="display: none;">
         <div class="user-bar">
             <div class="user-info">
@@ -49,8 +47,10 @@
         </div>
 
         <div class="buttons-container">
-            <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
-            <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
+            <div class="btn-row-main">
+                <button class="btn-primary" id="markBtn">Отметить ✅</button>
+                <button class="btn-undo" id="undoBtn" style="display: none;">Отменить ❌</button>
+            </div>
             <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
             <div class="btn-row">
                 <button class="btn-export" id="exportBtn">📤 Экспорт</button>
@@ -131,28 +131,20 @@
         const saveBtn = $('saveBtn');
 
         googleBtn.addEventListener('click', async () => {
-            try {
-                await signInWithPopup(auth, provider);
-            } catch (error) {
+            try { await signInWithPopup(auth, provider); }
+            catch (error) {
                 if (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment' || error.code === 'auth/cancelled-popup-request') {
                     signInWithRedirect(auth, provider);
-                } else {
-                    console.error(error);
-                    alert('Ошибка входа: ' + error.message);
-                }
+                } else { console.error(error); alert('Ошибка входа: ' + error.message); }
             }
         });
-
         getRedirectResult(auth).catch((err) => console.error(err));
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 currentUserId = user.uid;
                 userNameEl.textContent = user.displayName || user.email || 'Пользователь';
-                if (user.photoURL) {
-                    userPhotoEl.src = user.photoURL;
-                    userPhotoEl.style.display = 'block';
-                }
+                if (user.photoURL) { userPhotoEl.src = user.photoURL; userPhotoEl.style.display = 'block'; }
                 loginScreen.style.display = 'none';
                 appContent.style.display = 'block';
                 loadDataFromFirebase();
@@ -163,9 +155,7 @@
             }
         });
 
-        logoutBtn.addEventListener('click', () => {
-            if (confirm('Выйти из аккаунта?')) signOut(auth);
-        });
+        logoutBtn.addEventListener('click', () => { if (confirm('Выйти из аккаунта?')) signOut(auth); });
 
         function loadDataFromFirebase() {
             const userRef = ref(db, 'users/' + currentUserId);
@@ -182,8 +172,7 @@
 
         function saveDataToFirebase() {
             if (!currentUserId) return;
-            const userRef = ref(db, 'users/' + currentUserId);
-            set(userRef, { totalWorkouts, remaining, history, lastUpdated: serverTimestamp() });
+            set(ref(db, 'users/' + currentUserId), { totalWorkouts, remaining, history, lastUpdated: serverTimestamp() });
         }
 
         function updateUI() {
@@ -191,46 +180,31 @@
             counterTextEl.textContent = `из ${totalWorkouts} тренировок осталось`;
             counterEl.classList.toggle('zero', remaining === 0);
             undoBtn.style.display = history.length > 0 ? 'block' : 'none';
-
-            if (history.length === 0) {
-                historyListEl.innerHTML = '<li class="empty-history">Пока нет посещений</li>';
-            } else {
-                historyListEl.innerHTML = history.map(item => `
-                    <li class="history-item">
-                        <span class="history-date">${item.date}</span>
-                        <span class="history-time">${item.time}</span>
-                    </li>
-                `).reverse().join('');
-            }
+            historyListEl.innerHTML = history.length === 0
+                ? '<li class="empty-history">Пока нет посещений</li>'
+                : history.map(item => `<li class="history-item"><span class="history-date">${item.date}</span><span class="history-time">${item.time}</span></li>`).reverse().join('');
         }
 
         markBtn.addEventListener('click', () => {
-            if (remaining <= 0) { alert('Абонемент закончился! Оплатите новый период.'); return; }
+            if (remaining <= 0) { alert('Абонемент закончился!'); return; }
             remaining--;
             const now = new Date();
             history.push({
                 date: now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }),
                 time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
             });
-            saveDataToFirebase();
-            updateUI();
+            saveDataToFirebase(); updateUI();
         });
 
         undoBtn.addEventListener('click', () => {
             if (history.length > 0 && confirm('Отменить последнюю тренировку?')) {
-                history.pop();
-                remaining++;
-                saveDataToFirebase();
-                updateUI();
+                history.pop(); remaining++; saveDataToFirebase(); updateUI();
             }
         });
 
         resetBtn.addEventListener('click', () => {
             if (confirm(`Сбросить счетчик до ${totalWorkouts} тренировок?`)) {
-                remaining = totalWorkouts;
-                history = [];
-                saveDataToFirebase();
-                updateUI();
+                remaining = totalWorkouts; history = []; saveDataToFirebase(); updateUI();
             }
         });
 
@@ -239,10 +213,8 @@
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `trenirovki_${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+            a.href = url; a.download = `trenirovki_${new Date().toISOString().split('T')[0]}.json`;
+            a.click(); URL.revokeObjectURL(url);
         });
 
         importBtn.addEventListener('click', () => importFile.click());
@@ -257,8 +229,7 @@
                         totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
                         remaining = data.remaining ?? totalWorkouts;
                         history = data.history || [];
-                        saveDataToFirebase();
-                        updateUI();
+                        saveDataToFirebase(); updateUI();
                     }
                 } catch { alert('Некорректный JSON'); }
             };
@@ -266,32 +237,22 @@
             importFile.value = '';
         });
 
-        settingsBtn.addEventListener('click', () => {
-            workoutsInput.value = totalWorkouts;
-            modalOverlay.classList.add('active');
-        });
+        settingsBtn.addEventListener('click', () => { workoutsInput.value = totalWorkouts; modalOverlay.classList.add('active'); });
         cancelBtn.addEventListener('click', () => modalOverlay.classList.remove('active'));
-        modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) modalOverlay.classList.remove('active');
-        });
+        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) modalOverlay.classList.remove('active'); });
         saveBtn.addEventListener('click', () => {
             const newValue = parseInt(workoutsInput.value);
             if (isNaN(newValue) || newValue < 1) { alert('Введите число больше 0'); return; }
             if (newValue > 999) { alert('Максимум 999'); return; }
             if (confirm(`Новый период с ${newValue} тренировками?`)) {
-                totalWorkouts = newValue;
-                remaining = newValue;
-                history = [];
-                saveDataToFirebase();
-                updateUI();
-                modalOverlay.classList.remove('active');
+                totalWorkouts = newValue; remaining = newValue; history = [];
+                saveDataToFirebase(); updateUI(); modalOverlay.classList.remove('active');
             }
         });
     </script>
 
     <style>
         * { box-sizing: border-box; }
-
         html { background: #121212; }
 
         body {
@@ -300,7 +261,6 @@
             color: #ffffff;
             margin: 0;
             padding: 20px;
-            /* Отступ сверху с учётом статус-бара Android (PWA) */
             padding-top: calc(20px + env(safe-area-inset-top, 0px));
             padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
             display: flex;
@@ -309,6 +269,7 @@
             min-height: 100vh;
         }
 
+        /* ===== HEADER ===== */
         .header {
             width: 100%;
             max-width: 400px;
@@ -318,122 +279,78 @@
             margin-bottom: 20px;
         }
         h1 { font-size: 22px; margin: 0; color: #e0e0e0; }
-
         .settings-btn {
-            background: #1e293b;
-            border: none;
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            font-size: 20px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            background: #1e293b; border: none;
+            width: 40px; height: 40px; border-radius: 10px;
+            font-size: 20px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
         }
         .settings-btn:active { transform: scale(0.9); background: #334155; }
 
+        /* ===== LOGIN ===== */
         .login-screen {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 60vh;
-            width: 100%;
-            max-width: 400px;
+            display: flex; align-items: center; justify-content: center;
+            min-height: 60vh; width: 100%; max-width: 400px;
         }
         .login-card {
-            background: #1e293b;
-            border-radius: 20px;
-            padding: 30px 20px;
-            text-align: center;
-            width: 100%;
+            background: #1e293b; border-radius: 20px;
+            padding: 30px 20px; text-align: center; width: 100%;
         }
         .login-card h2 { margin: 0 0 10px 0; font-size: 20px; }
         .login-card p { margin: 0 0 20px 0; color: #94a3b8; font-size: 14px; line-height: 1.5; }
         .btn-google {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            background: #ffffff;
-            color: #1f1f1f;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            width: auto;
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            background: #ffffff; color: #1f1f1f; border: none;
+            padding: 12px 20px; border-radius: 10px;
+            font-size: 15px; font-weight: 600; cursor: pointer; width: auto;
         }
         .btn-google:active { transform: scale(0.97); }
 
-        .user-bar {
+        /* ===== APP CONTENT ===== */
+        #appContent {
             width: 100%;
-            max-width: 400px;
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
             align-items: center;
-            background: #1e293b;
-            padding: 10px 14px;
-            border-radius: 12px;
-            margin-bottom: 16px;
+            gap: 16px;
         }
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 14px;
-            color: #cbd5e1;
-            overflow: hidden;
+
+        .user-bar {
+            width: 100%; max-width: 400px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: #1e293b; padding: 10px 14px; border-radius: 12px;
         }
+        .user-info { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #cbd5e1; overflow: hidden; }
         .user-info img { width: 28px; height: 28px; border-radius: 50%; }
         .btn-logout {
-            background: transparent;
-            border: 1px solid #475569;
-            color: #94a3b8;
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-            cursor: pointer;
-            width: auto;
+            background: transparent; border: 1px solid #475569;
+            color: #94a3b8; padding: 6px 12px; border-radius: 8px;
+            font-size: 13px; cursor: pointer; width: auto;
         }
         .btn-logout:active { background: #334155; }
 
         .counter-card {
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            width: 100%;
-            max-width: 400px;
-            border-radius: 20px;
-            padding: 30px 20px;
-            text-align: center;
-            margin-bottom: 20px;
+            width: 100%; max-width: 400px;
+            border-radius: 20px; padding: 30px 20px; text-align: center;
         }
         .counter-number { font-size: 80px; font-weight: 800; line-height: 1; margin: 0; color: #4ade80; }
         .counter-number.zero { color: #f87171; }
-        .counter-text { font-size: 16px; color: #cbd5e1; margin-top: 8px; }
+        .counter-text { font-size: 16px; color: #cbd5e1; margin-top: 8px; margin-bottom: 0; }
 
         .buttons-container {
-            width: 100%;
-            max-width: 400px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 20px;
+            width: 100%; max-width: 400px;
+            display: flex; flex-direction: column; gap: 10px;
         }
+
+        .btn-row-main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
         button {
-            padding: 14px;
-            font-size: 16px;
-            font-weight: 600;
-            border: none;
-            border-radius: 14px;
-            cursor: pointer;
-            width: 100%;
+            padding: 14px; font-size: 16px; font-weight: 600;
+            border: none; border-radius: 14px; cursor: pointer; width: 100%;
         }
         button:active { transform: scale(0.97); opacity: 0.8; }
-
-        /* Экспорт/импорт в один ряд */
-        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .btn-row button { font-size: 15px; padding: 12px; }
 
         .btn-primary { background-color: #4ade80; color: #064e3b; }
         .btn-undo { background-color: #fbbf24; color: #78350f; }
@@ -445,60 +362,117 @@
 
         .history-card {
             background-color: #1e293b;
-            width: 100%;
-            max-width: 400px;
-            border-radius: 20px;
-            padding: 20px;
+            width: 100%; max-width: 400px;
+            border-radius: 20px; padding: 20px;
         }
         .history-title { font-size: 18px; margin: 0 0 15px 0; color: #94a3b8; }
         .history-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
         .history-item {
-            background-color: #0f172a;
-            padding: 12px 15px;
-            border-radius: 10px;
-            margin-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 15px;
+            background-color: #0f172a; padding: 12px 15px;
+            border-radius: 10px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; font-size: 15px;
         }
         .history-date { color: #e2e8f0; }
         .history-time { color: #64748b; }
         .empty-history { color: #64748b; text-align: center; font-style: italic; }
 
+        /* ===== MODAL ===== */
         .modal-overlay {
-            display: none;
-            position: fixed;
+            display: none; position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0, 0, 0, 0.7);
-            z-index: 100;
-            align-items: center;
-            justify-content: center;
+            z-index: 100; align-items: center; justify-content: center;
             padding: 20px;
         }
         .modal-overlay.active { display: flex; }
         .modal {
-            background: #1e293b;
-            border-radius: 20px;
-            padding: 30px 25px;
-            width: 100%;
-            max-width: 360px;
+            background: #1e293b; border-radius: 20px;
+            padding: 30px 25px; width: 100%; max-width: 360px;
         }
         .modal h2 { margin: 0 0 10px 0; font-size: 22px; }
         .modal p { margin: 0 0 20px 0; color: #94a3b8; font-size: 15px; }
         .modal input {
-            width: 100%;
-            padding: 16px;
-            font-size: 20px;
-            border: 2px solid #334155;
-            border-radius: 12px;
-            background: #0f172a;
-            color: #fff;
-            margin-bottom: 20px;
-            text-align: center;
-            font-weight: 600;
+            width: 100%; padding: 16px; font-size: 20px;
+            border: 2px solid #334155; border-radius: 12px;
+            background: #0f172a; color: #fff;
+            margin-bottom: 20px; text-align: center; font-weight: 600;
         }
         .modal-buttons { display: flex; gap: 10px; }
         .modal-buttons button { flex: 1; padding: 14px; font-size: 16px; }
+
+        /* ===== АДАПТИВНОСТЬ ===== */
+
+        /* Планшет (600px+) */
+        @media (min-width: 600px) {
+            .header, .user-bar, .counter-card, .buttons-container, .history-card, .login-screen {
+                max-width: 560px;
+            }
+            .counter-number { font-size: 100px; }
+            .counter-text { font-size: 18px; }
+            .counter-card { padding: 40px 20px; }
+            button { padding: 16px; font-size: 17px; }
+        }
+
+        /* Десктоп (900px+) — двухколоночная раскладка */
+        @media (min-width: 900px) {
+            body {
+                padding: 40px 20px;
+            }
+            .header {
+                max-width: 900px;
+                margin-bottom: 30px;
+            }
+            h1 { font-size: 26px; }
+            .settings-btn { width: 44px; height: 44px; font-size: 22px; }
+
+            #appContent {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto auto;
+                gap: 20px;
+                max-width: 900px;
+                align-items: start;
+            }
+
+            .user-bar {
+                grid-column: 1 / -1;
+                max-width: 100%;
+            }
+
+            .counter-card {
+                grid-column: 1;
+                grid-row: 2;
+                max-width: 100%;
+                padding: 50px 30px;
+            }
+            .counter-number { font-size: 120px; }
+
+            .buttons-container {
+                grid-column: 1;
+                grid-row: 3;
+                max-width: 100%;
+            }
+
+            .history-card {
+                grid-column: 2;
+                grid-row: 2 / 4;
+                max-width: 100%;
+                max-height: none;
+                min-height: 300px;
+            }
+            .history-list { max-height: none; }
+
+            .login-screen { max-width: 500px; }
+            .login-card { padding: 40px 30px; }
+            .login-card h2 { font-size: 22px; }
+            .login-card p { font-size: 15px; }
+        }
+
+        /* Большие экраны (1200px+) */
+        @media (min-width: 1200px) {
+            .header, #appContent { max-width: 1000px; }
+            .counter-number { font-size: 140px; }
+        }
     </style>
 </body>
 </html>
