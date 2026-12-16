@@ -2,9 +2,13 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Мои тренировки</title>
 
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e3c72'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e3c72'/%3E%3Ctext x='90' y='115' font-size='110' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
 
@@ -13,71 +17,380 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Тренировки">
+
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            padding-top: calc(20px + env(safe-area-inset-top, 0px));
+            padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            min-height: 100vh;
+        }
+
+        .header {
+            margin-bottom: 1.5rem;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            color: #e0e0e0;
+        }
+
+        .settings-btn {
+            background: #1e293b;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .settings-btn:hover {
+            background: #334155;
+        }
+
+        .login-card {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .login-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .login-card p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .btn-google {
+            background: #ffffff;
+            color: #1f1f1f;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-bar {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .user-info img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+        }
+
+        .btn-logout {
+            background: transparent;
+            border: 1px solid #475569;
+            color: #94a3b8;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+
+        .counter-card {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            border-radius: 20px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+        }
+
+        .counter-number {
+            font-size: 5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 0;
+            color: #4ade80;
+        }
+
+        .counter-number.zero {
+            color: #f87171;
+        }
+
+        .counter-text {
+            font-size: 1rem;
+            color: #cbd5e1;
+            margin-top: 0.5rem;
+            margin-bottom: 0;
+        }
+
+        .btn-custom {
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 14px;
+            width: 100%;
+        }
+
+        .btn-custom:active {
+            transform: scale(0.97);
+            opacity: 0.8;
+        }
+
+        .btn-primary-custom { background-color: #4ade80; color: #064e3b; }
+        .btn-undo-custom { background-color: #fbbf24; color: #78350f; }
+        .btn-reset-custom { background-color: #334155; color: #f8fafc; }
+        .btn-export-custom { background-color: #0ea5e9; color: #0c4a6e; }
+        .btn-import-custom { background-color: #8b5cf6; color: #4c1d95; }
+
+        .history-card {
+            background-color: #1e293b;
+            border-radius: 20px;
+            padding: 1.5rem;
+        }
+
+        .history-title {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #94a3b8;
+        }
+
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background-color: #0f172a;
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+        }
+
+        .history-date { color: #e2e8f0; }
+        .history-time { color: #64748b; }
+        .empty-history { color: #64748b; text-align: center; font-style: italic; }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 20px;
+            border: none;
+        }
+
+        .modal-header {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-body p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .modal-body input {
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1.25rem;
+            text-align: center;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .modal-body input:focus {
+            border-color: #4ade80;
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .modal-footer {
+            border-top: none;
+            padding-top: 0;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 12px;
+            font-weight: 600;
+        }
+
+        /* Адаптивность для больших экранов */
+        @media (min-width: 768px) {
+            .counter-number {
+                font-size: 6rem;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .main-layout {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5rem;
+            }
+
+            .left-column {
+                display: flex;
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+
+            .right-column {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .history-card {
+                flex: 1;
+                min-height: 300px;
+            }
+
+            .history-list {
+                max-height: none;
+            }
+
+            .counter-number {
+                font-size: 7rem;
+            }
+        }
+    </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>💪 Мои тренировки</h1>
-        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-10 col-lg-8">
+                
+                <!-- Header -->
+                <div class="header d-flex justify-content-between align-items-center">
+                    <h1 class="mb-0">💪 Мои тренировки</h1>
+                    <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+                </div>
+
+                <!-- Login Screen -->
+                <div id="loginScreen">
+                    <div class="login-card">
+                        <h2>Войдите, чтобы синхронизировать данные</h2>
+                        <p class="mb-4">Ваши тренировки будут привязаны к аккаунту Google и доступны с любого устройства.</p>
+                        <button class="btn-google" id="googleBtn">
+                            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+                            Войти через Google
+                        </button>
+                    </div>
+                </div>
+
+                <!-- App Content -->
+                <div id="appContent" style="display: none;">
+                    
+                    <!-- User Bar -->
+                    <div class="user-bar mb-3">
+                        <div class="user-info">
+                            <img id="userPhoto" alt="" style="display: none;">
+                            <span id="userName">Пользователь</span>
+                        </div>
+                        <button class="btn-logout" id="logoutBtn">Выйти</button>
+                    </div>
+
+                    <div class="main-layout">
+                        <div class="left-column">
+                            <!-- Counter -->
+                            <div class="counter-card">
+                                <p class="counter-number" id="counter">4</p>
+                                <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="d-flex flex-column gap-2">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <button class="btn-custom btn-primary-custom" id="markBtn">Отметить ✅</button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button class="btn-custom btn-undo-custom" id="undoBtn" style="display: none;">Отменить ❌</button>
+                                    </div>
+                                </div>
+                                <button class="btn-custom btn-reset-custom" id="resetBtn">Новый период 🔄</button>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <button class="btn-custom btn-export-custom" id="exportBtn">📤 Экспорт</button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button class="btn-custom btn-import-custom" id="importBtn">📥 Импорт</button>
+                                    </div>
+                                </div>
+                                <input type="file" id="importFile" accept=".json" style="display: none;">
+                            </div>
+                        </div>
+
+                        <div class="right-column">
+                            <!-- History -->
+                            <div class="history-card">
+                                <h3 class="history-title">История посещений</h3>
+                                <ul class="history-list" id="historyList">
+                                    <li class="empty-history">Пока нет посещений</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
 
-    <div id="loginScreen" class="login-screen">
-        <div class="login-card">
-            <h2>Войдите, чтобы синхронизировать данные</h2>
-            <p>Ваши тренировки будут привязаны к аккаунту Google и доступны с любого устройства.</p>
-            <button class="btn-google" id="googleBtn">
-                <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
-                Войти через Google
-            </button>
-        </div>
-    </div>
-
-    <div id="appContent" style="display: none;">
-        <div class="user-bar">
-            <div class="user-info">
-                <img id="userPhoto" alt="" style="display: none;">
-                <span id="userName">Пользователь</span>
-            </div>
-            <button class="btn-logout" id="logoutBtn">Выйти</button>
-        </div>
-
-        <div class="counter-card">
-            <p class="counter-number" id="counter">4</p>
-            <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
-        </div>
-
-        <div class="buttons-container">
-            <div class="btn-row-main">
-                <button class="btn-primary" id="markBtn">Отметить ✅</button>
-                <button class="btn-undo" id="undoBtn" style="display: none;">Отменить ❌</button>
-            </div>
-            <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
-            <div class="btn-row">
-                <button class="btn-export" id="exportBtn">📤 Экспорт</button>
-                <button class="btn-import" id="importBtn">📥 Импорт</button>
-            </div>
-            <input type="file" id="importFile" accept=".json" style="display: none;">
-        </div>
-
-        <div class="history-card">
-            <h3 class="history-title">История посещений</h3>
-            <ul class="history-list" id="historyList">
-                <li class="empty-history">Пока нет посещений</li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="modalOverlay">
-        <div class="modal">
-            <h2>⚙️ Настройки</h2>
-            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
-            <input type="number" id="workoutsInput" min="1" max="999" value="4">
-            <div class="modal-buttons">
-                <button class="btn-cancel" id="cancelBtn">Отмена</button>
-                <button class="btn-save" id="saveBtn">Сохранить</button>
+    <!-- Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">⚙️ Настройки</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
+                    <input type="number" id="workoutsInput" min="1" max="999" value="4" class="form-control">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-modal" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-success btn-modal" id="saveBtn">Сохранить</button>
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -125,10 +438,10 @@
         const importBtn = $('importBtn');
         const importFile = $('importFile');
         const settingsBtn = $('settingsBtn');
-        const modalOverlay = $('modalOverlay');
         const workoutsInput = $('workoutsInput');
-        const cancelBtn = $('cancelBtn');
         const saveBtn = $('saveBtn');
+
+        const settingsModal = new bootstrap.Modal($('settingsModal'));
 
         googleBtn.addEventListener('click', async () => {
             try { await signInWithPopup(auth, provider); }
@@ -150,7 +463,7 @@
                 loadDataFromFirebase();
             } else {
                 currentUserId = null;
-                loginScreen.style.display = 'flex';
+                loginScreen.style.display = 'block';
                 appContent.style.display = 'none';
             }
         });
@@ -237,242 +550,16 @@
             importFile.value = '';
         });
 
-        settingsBtn.addEventListener('click', () => { workoutsInput.value = totalWorkouts; modalOverlay.classList.add('active'); });
-        cancelBtn.addEventListener('click', () => modalOverlay.classList.remove('active'));
-        modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) modalOverlay.classList.remove('active'); });
+        settingsBtn.addEventListener('click', () => { workoutsInput.value = totalWorkouts; settingsModal.show(); });
         saveBtn.addEventListener('click', () => {
             const newValue = parseInt(workoutsInput.value);
             if (isNaN(newValue) || newValue < 1) { alert('Введите число больше 0'); return; }
             if (newValue > 999) { alert('Максимум 999'); return; }
             if (confirm(`Новый период с ${newValue} тренировками?`)) {
                 totalWorkouts = newValue; remaining = newValue; history = [];
-                saveDataToFirebase(); updateUI(); modalOverlay.classList.remove('active');
+                saveDataToFirebase(); updateUI(); settingsModal.hide();
             }
         });
     </script>
-
-    <style>
-        * { box-sizing: border-box; }
-        html { background: #121212; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #121212;
-            color: #ffffff;
-            margin: 0;
-            padding: 20px;
-            padding-top: calc(20px + env(safe-area-inset-top, 0px));
-            padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        /* ===== HEADER ===== */
-        .header {
-            width: 100%;
-            max-width: 400px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        h1 { font-size: 22px; margin: 0; color: #e0e0e0; }
-        .settings-btn {
-            background: #1e293b; border: none;
-            width: 40px; height: 40px; border-radius: 10px;
-            font-size: 20px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-        }
-        .settings-btn:active { transform: scale(0.9); background: #334155; }
-
-        /* ===== LOGIN ===== */
-        .login-screen {
-            display: flex; align-items: center; justify-content: center;
-            min-height: 60vh; width: 100%; max-width: 400px;
-        }
-        .login-card {
-            background: #1e293b; border-radius: 20px;
-            padding: 30px 20px; text-align: center; width: 100%;
-        }
-        .login-card h2 { margin: 0 0 10px 0; font-size: 20px; }
-        .login-card p { margin: 0 0 20px 0; color: #94a3b8; font-size: 14px; line-height: 1.5; }
-        .btn-google {
-            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-            background: #ffffff; color: #1f1f1f; border: none;
-            padding: 12px 20px; border-radius: 10px;
-            font-size: 15px; font-weight: 600; cursor: pointer; width: auto;
-        }
-        .btn-google:active { transform: scale(0.97); }
-
-        /* ===== APP CONTENT ===== */
-        #appContent {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .user-bar {
-            width: 100%; max-width: 400px;
-            display: flex; justify-content: space-between; align-items: center;
-            background: #1e293b; padding: 10px 14px; border-radius: 12px;
-        }
-        .user-info { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #cbd5e1; overflow: hidden; }
-        .user-info img { width: 28px; height: 28px; border-radius: 50%; }
-        .btn-logout {
-            background: transparent; border: 1px solid #475569;
-            color: #94a3b8; padding: 6px 12px; border-radius: 8px;
-            font-size: 13px; cursor: pointer; width: auto;
-        }
-        .btn-logout:active { background: #334155; }
-
-        .counter-card {
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-            width: 100%; max-width: 400px;
-            border-radius: 20px; padding: 30px 20px; text-align: center;
-        }
-        .counter-number { font-size: 80px; font-weight: 800; line-height: 1; margin: 0; color: #4ade80; }
-        .counter-number.zero { color: #f87171; }
-        .counter-text { font-size: 16px; color: #cbd5e1; margin-top: 8px; margin-bottom: 0; }
-
-        .buttons-container {
-            width: 100%; max-width: 400px;
-            display: flex; flex-direction: column; gap: 10px;
-        }
-
-        .btn-row-main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-        button {
-            padding: 14px; font-size: 16px; font-weight: 600;
-            border: none; border-radius: 14px; cursor: pointer; width: 100%;
-        }
-        button:active { transform: scale(0.97); opacity: 0.8; }
-
-        .btn-primary { background-color: #4ade80; color: #064e3b; }
-        .btn-undo { background-color: #fbbf24; color: #78350f; }
-        .btn-reset { background-color: #334155; color: #f8fafc; }
-        .btn-export { background-color: #0ea5e9; color: #0c4a6e; }
-        .btn-import { background-color: #8b5cf6; color: #4c1d95; }
-        .btn-cancel { background-color: #334155; color: #f8fafc; }
-        .btn-save { background-color: #4ade80; color: #064e3b; }
-
-        .history-card {
-            background-color: #1e293b;
-            width: 100%; max-width: 400px;
-            border-radius: 20px; padding: 20px;
-        }
-        .history-title { font-size: 18px; margin: 0 0 15px 0; color: #94a3b8; }
-        .history-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
-        .history-item {
-            background-color: #0f172a; padding: 12px 15px;
-            border-radius: 10px; margin-bottom: 8px;
-            display: flex; justify-content: space-between; font-size: 15px;
-        }
-        .history-date { color: #e2e8f0; }
-        .history-time { color: #64748b; }
-        .empty-history { color: #64748b; text-align: center; font-style: italic; }
-
-        /* ===== MODAL ===== */
-        .modal-overlay {
-            display: none; position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            z-index: 100; align-items: center; justify-content: center;
-            padding: 20px;
-        }
-        .modal-overlay.active { display: flex; }
-        .modal {
-            background: #1e293b; border-radius: 20px;
-            padding: 30px 25px; width: 100%; max-width: 360px;
-        }
-        .modal h2 { margin: 0 0 10px 0; font-size: 22px; }
-        .modal p { margin: 0 0 20px 0; color: #94a3b8; font-size: 15px; }
-        .modal input {
-            width: 100%; padding: 16px; font-size: 20px;
-            border: 2px solid #334155; border-radius: 12px;
-            background: #0f172a; color: #fff;
-            margin-bottom: 20px; text-align: center; font-weight: 600;
-        }
-        .modal-buttons { display: flex; gap: 10px; }
-        .modal-buttons button { flex: 1; padding: 14px; font-size: 16px; }
-
-        /* ===== АДАПТИВНОСТЬ ===== */
-
-        /* Планшет (600px+) */
-        @media (min-width: 600px) {
-            .header, .user-bar, .counter-card, .buttons-container, .history-card, .login-screen {
-                max-width: 560px;
-            }
-            .counter-number { font-size: 100px; }
-            .counter-text { font-size: 18px; }
-            .counter-card { padding: 40px 20px; }
-            button { padding: 16px; font-size: 17px; }
-        }
-
-        /* Десктоп (900px+) — двухколоночная раскладка */
-        @media (min-width: 900px) {
-            body {
-                padding: 40px 20px;
-            }
-            .header {
-                max-width: 900px;
-                margin-bottom: 30px;
-            }
-            h1 { font-size: 26px; }
-            .settings-btn { width: 44px; height: 44px; font-size: 22px; }
-
-            #appContent {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                grid-template-rows: auto auto auto;
-                gap: 20px;
-                max-width: 900px;
-                align-items: start;
-            }
-
-            .user-bar {
-                grid-column: 1 / -1;
-                max-width: 100%;
-            }
-
-            .counter-card {
-                grid-column: 1;
-                grid-row: 2;
-                max-width: 100%;
-                padding: 50px 30px;
-            }
-            .counter-number { font-size: 120px; }
-
-            .buttons-container {
-                grid-column: 1;
-                grid-row: 3;
-                max-width: 100%;
-            }
-
-            .history-card {
-                grid-column: 2;
-                grid-row: 2 / 4;
-                max-width: 100%;
-                max-height: none;
-                min-height: 300px;
-            }
-            .history-list { max-height: none; }
-
-            .login-screen { max-width: 500px; }
-            .login-card { padding: 40px 30px; }
-            .login-card h2 { font-size: 22px; }
-            .login-card p { font-size: 15px; }
-        }
-
-        /* Большие экраны (1200px+) */
-        @media (min-width: 1200px) {
-            .header, #appContent { max-width: 1000px; }
-            .counter-number { font-size: 140px; }
-        }
-    </style>
 </body>
 </html>
