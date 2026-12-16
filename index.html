@@ -4,6 +4,197 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Мои тренировки</title>
+    
+    <!-- Favicon для браузера -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e3c72'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
+    
+    <!-- Иконка для iOS (Apple Touch Icon) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e3c72'/%3E%3Ctext x='90' y='115' font-size='110' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
+    
+    <!-- Мета-теги для PWA (Progressive Web App) -->
+    <meta name="theme-color" content="#1e3c72">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Тренировки">
+</head>
+<body>
+
+    <div class="header">
+        <h1>💪 Мои тренировки</h1>
+        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+    </div>
+
+    <div class="counter-card">
+        <p class="counter-number" id="counter">4</p>
+        <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
+    </div>
+
+    <div class="buttons-container">
+        <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
+        <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
+        <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
+    </div>
+
+    <div class="history-card">
+        <h3 class="history-title">История посещений</h3>
+        <ul class="history-list" id="historyList">
+            <li class="empty-history">Пока нет посещений</li>
+        </ul>
+    </div>
+
+    <!-- Модальное окно настроек -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2>⚙️ Настройки</h2>
+            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
+            <input type="number" id="workoutsInput" min="1" max="999" value="4">
+            <div class="modal-buttons">
+                <button class="btn-cancel" id="cancelBtn">Отмена</button>
+                <button class="btn-save" id="saveBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_WORKOUTS = 4;
+        
+        let totalWorkouts = DEFAULT_WORKOUTS;
+        let remaining = DEFAULT_WORKOUTS;
+        let history = [];
+
+        const counterEl = document.getElementById('counter');
+        const counterTextEl = document.getElementById('counterText');
+        const historyListEl = document.getElementById('historyList');
+        const markBtn = document.getElementById('markBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const workoutsInput = document.getElementById('workoutsInput');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const saveBtn = document.getElementById('saveBtn');
+
+        function loadData() {
+            const savedData = localStorage.getItem('workoutTracker');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
+                remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
+                history = data.history || [];
+            }
+            updateUI();
+        }
+
+        function saveData() {
+            localStorage.setItem('workoutTracker', JSON.stringify({ 
+                totalWorkouts, 
+                remaining, 
+                history 
+            }));
+        }
+
+        function updateUI() {
+            counterEl.textContent = remaining;
+            counterTextEl.textContent = `из ${totalWorkouts} тренировок осталось`;
+            
+            if (remaining === 0) {
+                counterEl.classList.add('zero');
+            } else {
+                counterEl.classList.remove('zero');
+            }
+
+            undoBtn.style.display = history.length > 0 ? 'block' : 'none';
+
+            if (history.length === 0) {
+                historyListEl.innerHTML = '<li class="empty-history">Пока нет посещений</li>';
+            } else {
+                historyListEl.innerHTML = history.map(item => `
+                    <li class="history-item">
+                        <span class="history-date">${item.date}</span>
+                        <span class="history-time">${item.time}</span>
+                    </li>
+                `).reverse().join('');
+            }
+        }
+
+        markBtn.addEventListener('click', () => {
+            if (remaining <= 0) {
+                alert('Абонемент закончился! Оплатите новый период.');
+                return;
+            }
+
+            remaining--;
+            const now = new Date();
+            const options = { day: 'numeric', month: 'long' };
+            const dateStr = now.toLocaleDateString('ru-RU', options);
+            const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            
+            history.push({ date: dateStr, time: timeStr });
+            saveData();
+            updateUI();
+        });
+
+        undoBtn.addEventListener('click', () => {
+            if (history.length > 0) {
+                if(confirm('Отменить последнюю отмеченную тренировку?')) {
+                    history.pop();
+                    remaining++;
+                    saveData();
+                    updateUI();
+                }
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if(confirm(`Сбросить счетчик до ${totalWorkouts} тренировок и очистить историю?`)) {
+                remaining = totalWorkouts;
+                history = [];
+                saveData();
+                updateUI();
+            }
+        });
+
+        settingsBtn.addEventListener('click', () => {
+            workoutsInput.value = totalWorkouts;
+            modalOverlay.classList.add('active');
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        saveBtn.addEventListener('click', () => {
+            const newValue = parseInt(workoutsInput.value);
+            
+            if (isNaN(newValue) || newValue < 1) {
+                alert('Введите число больше 0');
+                return;
+            }
+
+            if (newValue > 999) {
+                alert('Максимум 999 тренировок');
+                return;
+            }
+
+            if (confirm(`Начать новый период с ${newValue} тренировками? Текущая история будет очищена.`)) {
+                totalWorkouts = newValue;
+                remaining = newValue;
+                history = [];
+                saveData();
+                updateUI();
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        loadData();
+    </script>
+
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -164,7 +355,6 @@
             font-style: italic;
         }
 
-        /* Модальное окно настроек */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -245,195 +435,5 @@
             color: #064e3b;
         }
     </style>
-</head>
-<body>
-
-    <div class="header">
-        <h1>💪 Мои тренировки</h1>
-        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
-    </div>
-
-    <div class="counter-card">
-        <p class="counter-number" id="counter">4</p>
-        <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
-    </div>
-
-    <div class="buttons-container">
-        <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
-        <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
-        <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
-    </div>
-
-    <div class="history-card">
-        <h3 class="history-title">История посещений</h3>
-        <ul class="history-list" id="historyList">
-            <li class="empty-history">Пока нет посещений</li>
-        </ul>
-    </div>
-
-    <!-- Модальное окно настроек -->
-    <div class="modal-overlay" id="modalOverlay">
-        <div class="modal">
-            <h2>⚙️ Настройки</h2>
-            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
-            <input type="number" id="workoutsInput" min="1" max="999" value="4">
-            <div class="modal-buttons">
-                <button class="btn-cancel" id="cancelBtn">Отмена</button>
-                <button class="btn-save" id="saveBtn">Сохранить</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Значение по умолчанию
-        const DEFAULT_WORKOUTS = 4;
-        
-        let totalWorkouts = DEFAULT_WORKOUTS;
-        let remaining = DEFAULT_WORKOUTS;
-        let history = [];
-
-        const counterEl = document.getElementById('counter');
-        const counterTextEl = document.getElementById('counterText');
-        const historyListEl = document.getElementById('historyList');
-        const markBtn = document.getElementById('markBtn');
-        const undoBtn = document.getElementById('undoBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const settingsBtn = document.getElementById('settingsBtn');
-        const modalOverlay = document.getElementById('modalOverlay');
-        const workoutsInput = document.getElementById('workoutsInput');
-        const cancelBtn = document.getElementById('cancelBtn');
-        const saveBtn = document.getElementById('saveBtn');
-
-        // Загрузка данных из памяти телефона
-        function loadData() {
-            const savedData = localStorage.getItem('workoutTracker');
-            if (savedData) {
-                const data = JSON.parse(savedData);
-                totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
-                remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
-                history = data.history || [];
-            }
-            updateUI();
-        }
-
-        // Сохранение данных
-        function saveData() {
-            localStorage.setItem('workoutTracker', JSON.stringify({ 
-                totalWorkouts, 
-                remaining, 
-                history 
-            }));
-        }
-
-        // Обновление интерфейса
-        function updateUI() {
-            counterEl.textContent = remaining;
-            counterTextEl.textContent = `из ${totalWorkouts} тренировок осталось`;
-            
-            if (remaining === 0) {
-                counterEl.classList.add('zero');
-            } else {
-                counterEl.classList.remove('zero');
-            }
-
-            undoBtn.style.display = history.length > 0 ? 'block' : 'none';
-
-            if (history.length === 0) {
-                historyListEl.innerHTML = '<li class="empty-history">Пока нет посещений</li>';
-            } else {
-                historyListEl.innerHTML = history.map(item => `
-                    <li class="history-item">
-                        <span class="history-date">${item.date}</span>
-                        <span class="history-time">${item.time}</span>
-                    </li>
-                `).reverse().join('');
-            }
-        }
-
-        // Отметить тренировку
-        markBtn.addEventListener('click', () => {
-            if (remaining <= 0) {
-                alert('Абонемент закончился! Оплатите новый период.');
-                return;
-            }
-
-            remaining--;
-            const now = new Date();
-            const options = { day: 'numeric', month: 'long' };
-            const dateStr = now.toLocaleDateString('ru-RU', options);
-            const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-            
-            history.push({ date: dateStr, time: timeStr });
-            saveData();
-            updateUI();
-        });
-
-        // Отменить последнюю тренировку
-        undoBtn.addEventListener('click', () => {
-            if (history.length > 0) {
-                if(confirm('Отменить последнюю отмеченную тренировку?')) {
-                    history.pop();
-                    remaining++;
-                    saveData();
-                    updateUI();
-                }
-            }
-        });
-
-        // Сброс периода
-        resetBtn.addEventListener('click', () => {
-            if(confirm(`Сбросить счетчик до ${totalWorkouts} тренировок и очистить историю?`)) {
-                remaining = totalWorkouts;
-                history = [];
-                saveData();
-                updateUI();
-            }
-        });
-
-        // Открыть настройки
-        settingsBtn.addEventListener('click', () => {
-            workoutsInput.value = totalWorkouts;
-            modalOverlay.classList.add('active');
-        });
-
-        // Закрыть настройки (Отмена)
-        cancelBtn.addEventListener('click', () => {
-            modalOverlay.classList.remove('active');
-        });
-
-        // Закрыть по клику на фон
-        modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) {
-                modalOverlay.classList.remove('active');
-            }
-        });
-
-        // Сохранить настройки
-        saveBtn.addEventListener('click', () => {
-            const newValue = parseInt(workoutsInput.value);
-            
-            if (isNaN(newValue) || newValue < 1) {
-                alert('Введите число больше 0');
-                return;
-            }
-
-            if (newValue > 999) {
-                alert('Максимум 999 тренировок');
-                return;
-            }
-
-            if (confirm(`Начать новый период с ${newValue} тренировками? Текущая история будет очищена.`)) {
-                totalWorkouts = newValue;
-                remaining = newValue;
-                history = [];
-                saveData();
-                updateUI();
-                modalOverlay.classList.remove('active');
-            }
-        });
-
-        // Инициализация
-        loadData();
-    </script>
 </body>
 </html>
