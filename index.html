@@ -2,19 +2,14 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Мои тренировки</title>
-    
+
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e3c72'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e3c72'/%3E%3Ctext x='90' y='115' font-size='110' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
-    <link rel="manifest" href="manifest.json">
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
-  }
-</script>
-    
-    <meta name="theme-color" content="#1e3c72">
+
+    <meta name="theme-color" content="#121212">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Тренировки">
@@ -38,7 +33,7 @@
         </div>
     </div>
 
-    <!-- Основной контент (скрыт до входа) -->
+    <!-- Основной контент -->
     <div id="appContent" style="display: none;">
         <div class="user-bar">
             <div class="user-info">
@@ -57,8 +52,10 @@
             <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
             <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
             <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
-            <button class="btn-export" id="exportBtn">📤 Экспорт данных</button>
-            <button class="btn-import" id="importBtn">📥 Импорт данных</button>
+            <div class="btn-row">
+                <button class="btn-export" id="exportBtn">📤 Экспорт</button>
+                <button class="btn-import" id="importBtn">📥 Импорт</button>
+            </div>
             <input type="file" id="importFile" accept=".json" style="display: none;">
         </div>
 
@@ -85,14 +82,9 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getDatabase, ref, set, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-        import { 
-            getAuth, 
-            GoogleAuthProvider, 
-            signInWithPopup, 
-            signInWithRedirect, 
-            getRedirectResult,
-            onAuthStateChanged, 
-            signOut 
+        import {
+            getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+            getRedirectResult, onAuthStateChanged, signOut
         } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -116,34 +108,33 @@
         let history = [];
         let currentUserId = null;
 
-        const loginScreen = document.getElementById('loginScreen');
-        const appContent = document.getElementById('appContent');
-        const googleBtn = document.getElementById('googleBtn');
-        const logoutBtn = document.getElementById('logoutBtn');
-        const userNameEl = document.getElementById('userName');
-        const userPhotoEl = document.getElementById('userPhoto');
-        const counterEl = document.getElementById('counter');
-        const counterTextEl = document.getElementById('counterText');
-        const historyListEl = document.getElementById('historyList');
-        const markBtn = document.getElementById('markBtn');
-        const undoBtn = document.getElementById('undoBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const exportBtn = document.getElementById('exportBtn');
-        const importBtn = document.getElementById('importBtn');
-        const importFile = document.getElementById('importFile');
-        const settingsBtn = document.getElementById('settingsBtn');
-        const modalOverlay = document.getElementById('modalOverlay');
-        const workoutsInput = document.getElementById('workoutsInput');
-        const cancelBtn = document.getElementById('cancelBtn');
-        const saveBtn = document.getElementById('saveBtn');
+        const $ = (id) => document.getElementById(id);
+        const loginScreen = $('loginScreen');
+        const appContent = $('appContent');
+        const googleBtn = $('googleBtn');
+        const logoutBtn = $('logoutBtn');
+        const userNameEl = $('userName');
+        const userPhotoEl = $('userPhoto');
+        const counterEl = $('counter');
+        const counterTextEl = $('counterText');
+        const historyListEl = $('historyList');
+        const markBtn = $('markBtn');
+        const undoBtn = $('undoBtn');
+        const resetBtn = $('resetBtn');
+        const exportBtn = $('exportBtn');
+        const importBtn = $('importBtn');
+        const importFile = $('importFile');
+        const settingsBtn = $('settingsBtn');
+        const modalOverlay = $('modalOverlay');
+        const workoutsInput = $('workoutsInput');
+        const cancelBtn = $('cancelBtn');
+        const saveBtn = $('saveBtn');
 
-        // Вход через Google
         googleBtn.addEventListener('click', async () => {
             try {
                 await signInWithPopup(auth, provider);
             } catch (error) {
-                // Если popup заблокирован (часто на мобильных) — используем redirect
-                if (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment') {
+                if (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment' || error.code === 'auth/cancelled-popup-request') {
                     signInWithRedirect(auth, provider);
                 } else {
                     console.error(error);
@@ -152,10 +143,8 @@
             }
         });
 
-        // Обработка возврата после redirect
         getRedirectResult(auth).catch((err) => console.error(err));
 
-        // Отслеживание состояния авторизации
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 currentUserId = user.uid;
@@ -174,7 +163,6 @@
             }
         });
 
-        // Выход
         logoutBtn.addEventListener('click', () => {
             if (confirm('Выйти из аккаунта?')) signOut(auth);
         });
@@ -195,12 +183,7 @@
         function saveDataToFirebase() {
             if (!currentUserId) return;
             const userRef = ref(db, 'users/' + currentUserId);
-            set(userRef, {
-                totalWorkouts,
-                remaining,
-                history,
-                lastUpdated: serverTimestamp()
-            });
+            set(userRef, { totalWorkouts, remaining, history, lastUpdated: serverTimestamp() });
         }
 
         function updateUI() {
@@ -307,39 +290,49 @@
     </script>
 
     <style>
+        * { box-sizing: border-box; }
+
+        html { background: #121212; }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: #121212;
             color: #ffffff;
             margin: 0;
             padding: 20px;
+            /* Отступ сверху с учётом статус-бара Android (PWA) */
+            padding-top: calc(20px + env(safe-area-inset-top, 0px));
+            padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
-            box-sizing: border-box;
         }
+
         .header {
             width: 100%;
             max-width: 400px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
-        h1 { font-size: 24px; margin: 0; color: #e0e0e0; }
+        h1 { font-size: 22px; margin: 0; color: #e0e0e0; }
+
         .settings-btn {
             background: #1e293b;
             border: none;
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
-            font-size: 22px;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 20px;
             cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .settings-btn:active { transform: scale(0.9); }
+        .settings-btn:active { transform: scale(0.9); background: #334155; }
 
-        /* Экран входа */
         .login-screen {
             display: flex;
             align-items: center;
@@ -350,13 +343,13 @@
         }
         .login-card {
             background: #1e293b;
-            border-radius: 24px;
-            padding: 40px 25px;
+            border-radius: 20px;
+            padding: 30px 20px;
             text-align: center;
             width: 100%;
         }
-        .login-card h2 { margin: 0 0 12px 0; font-size: 22px; }
-        .login-card p { margin: 0 0 25px 0; color: #94a3b8; font-size: 15px; line-height: 1.5; }
+        .login-card h2 { margin: 0 0 10px 0; font-size: 20px; }
+        .login-card p { margin: 0 0 20px 0; color: #94a3b8; font-size: 14px; line-height: 1.5; }
         .btn-google {
             display: inline-flex;
             align-items: center;
@@ -365,15 +358,15 @@
             background: #ffffff;
             color: #1f1f1f;
             border: none;
-            padding: 14px 24px;
-            border-radius: 12px;
-            font-size: 16px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
+            width: auto;
         }
         .btn-google:active { transform: scale(0.97); }
 
-        /* Панель пользователя */
         .user-bar {
             width: 100%;
             max-width: 400px;
@@ -381,9 +374,9 @@
             justify-content: space-between;
             align-items: center;
             background: #1e293b;
-            padding: 10px 15px;
-            border-radius: 14px;
-            margin-bottom: 20px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
         }
         .user-info {
             display: flex;
@@ -393,11 +386,7 @@
             color: #cbd5e1;
             overflow: hidden;
         }
-        .user-info img {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-        }
+        .user-info img { width: 28px; height: 28px; border-radius: 50%; }
         .btn-logout {
             background: transparent;
             border: 1px solid #475569;
@@ -414,38 +403,38 @@
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
             width: 100%;
             max-width: 400px;
-            border-radius: 24px;
-            padding: 40px 20px;
+            border-radius: 20px;
+            padding: 30px 20px;
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
-        .counter-number {
-            font-size: 96px;
-            font-weight: 800;
-            line-height: 1;
-            margin: 0;
-            color: #4ade80;
-        }
+        .counter-number { font-size: 80px; font-weight: 800; line-height: 1; margin: 0; color: #4ade80; }
         .counter-number.zero { color: #f87171; }
-        .counter-text { font-size: 18px; color: #cbd5e1; margin-top: 10px; }
+        .counter-text { font-size: 16px; color: #cbd5e1; margin-top: 8px; }
+
         .buttons-container {
             width: 100%;
             max-width: 400px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            margin-bottom: 30px;
+            gap: 10px;
+            margin-bottom: 20px;
         }
         button {
-            padding: 16px;
-            font-size: 17px;
+            padding: 14px;
+            font-size: 16px;
             font-weight: 600;
             border: none;
-            border-radius: 16px;
+            border-radius: 14px;
             cursor: pointer;
             width: 100%;
         }
         button:active { transform: scale(0.97); opacity: 0.8; }
+
+        /* Экспорт/импорт в один ряд */
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-row button { font-size: 15px; padding: 12px; }
+
         .btn-primary { background-color: #4ade80; color: #064e3b; }
         .btn-undo { background-color: #fbbf24; color: #78350f; }
         .btn-reset { background-color: #334155; color: #f8fafc; }
@@ -453,13 +442,13 @@
         .btn-import { background-color: #8b5cf6; color: #4c1d95; }
         .btn-cancel { background-color: #334155; color: #f8fafc; }
         .btn-save { background-color: #4ade80; color: #064e3b; }
+
         .history-card {
             background-color: #1e293b;
             width: 100%;
             max-width: 400px;
             border-radius: 20px;
             padding: 20px;
-            box-sizing: border-box;
         }
         .history-title { font-size: 18px; margin: 0 0 15px 0; color: #94a3b8; }
         .history-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
@@ -475,6 +464,7 @@
         .history-date { color: #e2e8f0; }
         .history-time { color: #64748b; }
         .empty-history { color: #64748b; text-align: center; font-style: italic; }
+
         .modal-overlay {
             display: none;
             position: fixed;
@@ -503,7 +493,6 @@
             border-radius: 12px;
             background: #0f172a;
             color: #fff;
-            box-sizing: border-box;
             margin-bottom: 20px;
             text-align: center;
             font-weight: 600;
