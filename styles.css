@@ -22,7 +22,7 @@ body {
 
 .header {
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -30,7 +30,7 @@ body {
 }
 
 h1 {
-    font-size: 22px;
+    font-size: 24px;
     margin: 0;
     color: #e0e0e0;
 }
@@ -38,10 +38,10 @@ h1 {
 .settings-btn {
     background: #1e293b;
     border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    font-size: 20px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 22px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -59,40 +59,40 @@ h1 {
     justify-content: center;
     min-height: 60vh;
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
 }
 
 .login-card {
     background: #1e293b;
     border-radius: 20px;
-    padding: 30px 20px;
+    padding: 40px 30px;
     text-align: center;
     width: 100%;
 }
 
 .login-card h2 {
-    margin: 0 0 10px 0;
-    font-size: 20px;
+    margin: 0 0 15px 0;
+    font-size: 24px;
 }
 
 .login-card p {
-    margin: 0 0 20px 0;
+    margin: 0 0 25px 0;
     color: #94a3b8;
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 1.6;
 }
 
 .btn-google {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
     background: #ffffff;
     color: #1f1f1f;
     border: none;
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 15px;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 16px;
     font-weight: 600;
     cursor: pointer;
     width: auto;
@@ -104,28 +104,28 @@ h1 {
 
 .user-bar {
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     background: #1e293b;
-    padding: 10px 14px;
-    border-radius: 12px;
-    margin-bottom: 16px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    margin-bottom: 20px;
 }
 
 .user-info {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 14px;
+    gap: 12px;
+    font-size: 16px;
     color: #cbd5e1;
     overflow: hidden;
 }
 
 .user-info img {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
 }
 
@@ -133,9 +133,9 @@ h1 {
     background: transparent;
     border: 1px solid #475569;
     color: #94a3b8;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 14px;
     cursor: pointer;
     width: auto;
 }
@@ -147,15 +147,15 @@ h1 {
 .counter-card {
     background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
     width: 100%;
-    max-width: 400px;
-    border-radius: 20px;
-    padding: 30px 20px;
+    max-width: 600px;
+    border-radius: 24px;
+    padding: 50px 30px;
     text-align: center;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
 }
 
 .counter-number {
-    font-size: 80px;
+    font-size: 120px;
     font-weight: 800;
     line-height: 1;
     margin: 0;
@@ -167,23 +167,23 @@ h1 {
 }
 
 .counter-text {
-    font-size: 16px;
+    font-size: 20px;
     color: #cbd5e1;
-    margin-top: 8px;
+    margin-top: 12px;
 }
 
 .buttons-container {
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 24px;
 }
 
 button {
-    padding: 14px;
-    font-size: 16px;
+    padding: 16px;
+    font-size: 17px;
     font-weight: 600;
     border: none;
     border-radius: 14px;
@@ -199,12 +199,12 @@ button:active {
 .btn-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 12px;
 }
 
 .btn-row button {
-    font-size: 15px;
-    padding: 12px;
+    font-size: 16px;
+    padding: 14px;
 }
 
 .btn-primary {
@@ -245,14 +245,14 @@ button:active {
 .history-card {
     background-color: #1e293b;
     width: 100%;
-    max-width: 400px;
+    max-width: 600px;
     border-radius: 20px;
-    padding: 20px;
+    padding: 24px;
 }
 
 .history-title {
-    font-size: 18px;
-    margin: 0 0 15px 0;
+    font-size: 20px;
+    margin: 0 0 18px 0;
     color: #94a3b8;
 }
 
@@ -260,18 +260,18 @@ button:active {
     list-style: none;
     padding: 0;
     margin: 0;
-    max-height: 200px;
+    max-height: 250px;
     overflow-y: auto;
 }
 
 .history-item {
     background-color: #0f172a;
-    padding: 12px 15px;
-    border-radius: 10px;
-    margin-bottom: 8px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 10px;
     display: flex;
     justify-content: space-between;
-    font-size: 15px;
+    font-size: 16px;
 }
 
 .history-date {
@@ -311,11 +311,11 @@ button:active {
     border-radius: 20px;
     padding: 30px 25px;
     width: 100%;
-    max-width: 360px;
+    max-width: 400px;
 }
 
 .modal h2 {
-    margin: 0 0 10px 0;
+    margin: 0 0 12px 0;
     font-size: 22px;
 }
 
@@ -340,11 +340,28 @@ button:active {
 
 .modal-buttons {
     display: flex;
-    gap: 10px;
+    gap: 12px;
 }
 
 .modal-buttons button {
     flex: 1;
     padding: 14px;
     font-size: 16px;
+}
+
+/* Адаптивность для больших экранов */
+@media (min-width: 768px) {
+    .buttons-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    
+    .btn-row {
+        grid-column: 1 / -1;
+    }
+    
+    .btn-primary, .btn-undo, .btn-reset {
+        width: 100%;
+    }
 }
