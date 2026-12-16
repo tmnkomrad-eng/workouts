@@ -5,13 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Мои тренировки</title>
     
-    <!-- Favicon для браузера -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e3c72'/%3E%3Ctext x='50' y='65' font-size='60' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
-    
-    <!-- Иконка для iOS (Apple Touch Icon) -->
     <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e3c72'/%3E%3Ctext x='90' y='115' font-size='110' text-anchor='middle' fill='white'%3E💪%3C/text%3E%3C/svg%3E">
     
-    <!-- Мета-теги для PWA (Progressive Web App) -->
     <meta name="theme-color" content="#1e3c72">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,25 +20,32 @@
         <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
     </div>
 
-    <div class="counter-card">
+    <div id="loadingScreen" class="loading">
+        <div class="spinner"></div>
+        <p>Подключение к облаку...</p>
+    </div>
+
+    <div class="counter-card" id="mainContent" style="display: none;">
         <p class="counter-number" id="counter">4</p>
         <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
     </div>
 
-    <div class="buttons-container">
+    <div class="buttons-container" id="buttonsContainer" style="display: none;">
         <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
         <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
         <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
+        <button class="btn-export" id="exportBtn">📤 Экспорт данных</button>
+        <button class="btn-import" id="importBtn">📥 Импорт данных</button>
+        <input type="file" id="importFile" accept=".json" style="display: none;">
     </div>
 
-    <div class="history-card">
+    <div class="history-card" id="historyCard" style="display: none;">
         <h3 class="history-title">История посещений</h3>
         <ul class="history-list" id="historyList">
             <li class="empty-history">Пока нет посещений</li>
         </ul>
     </div>
 
-    <!-- Модальное окно настроек -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal">
             <h2>⚙️ Настройки</h2>
@@ -55,12 +58,30 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBkel4ksDmm5Ex3eVp3t-EJ3-ZxgvTx9_Q",
+            authDomain: "workout-48cf2.firebaseapp.com",
+            databaseURL: "https://workout-48cf2-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "workout-48cf2",
+            storageBucket: "workout-48cf2.firebasestorage.app",
+            messagingSenderId: "700883250956",
+            appId: "1:700883250956:web:34149103a5a526bbdda329"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+
         const DEFAULT_WORKOUTS = 4;
-        
         let totalWorkouts = DEFAULT_WORKOUTS;
         let remaining = DEFAULT_WORKOUTS;
         let history = [];
+        let currentUserId = null;
 
         const counterEl = document.getElementById('counter');
         const counterTextEl = document.getElementById('counterText');
@@ -68,29 +89,60 @@
         const markBtn = document.getElementById('markBtn');
         const undoBtn = document.getElementById('undoBtn');
         const resetBtn = document.getElementById('resetBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
         const settingsBtn = document.getElementById('settingsBtn');
         const modalOverlay = document.getElementById('modalOverlay');
         const workoutsInput = document.getElementById('workoutsInput');
         const cancelBtn = document.getElementById('cancelBtn');
         const saveBtn = document.getElementById('saveBtn');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const mainContent = document.getElementById('mainContent');
+        const buttonsContainer = document.getElementById('buttonsContainer');
+        const historyCard = document.getElementById('historyCard');
 
-        function loadData() {
-            const savedData = localStorage.getItem('workoutTracker');
-            if (savedData) {
-                const data = JSON.parse(savedData);
-                totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
-                remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
-                history = data.history || [];
+        // Анонимный вход
+        signInAnonymously(auth).catch((error) => {
+            console.error("Ошибка входа:", error);
+            alert("Не удалось подключиться к облаку. Проверьте интернет.");
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                loadDataFromFirebase();
             }
-            updateUI();
+        });
+
+        // Загрузка из Firebase
+        function loadDataFromFirebase() {
+            const userRef = ref(db, 'users/' + currentUserId);
+            onValue(userRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
+                    remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
+                    history = data.history || [];
+                }
+                updateUI();
+                loadingScreen.style.display = 'none';
+                mainContent.style.display = 'block';
+                buttonsContainer.style.display = 'flex';
+                historyCard.style.display = 'block';
+            });
         }
 
-        function saveData() {
-            localStorage.setItem('workoutTracker', JSON.stringify({ 
-                totalWorkouts, 
-                remaining, 
-                history 
-            }));
+        // Сохранение в Firebase
+        function saveDataToFirebase() {
+            if (!currentUserId) return;
+            const userRef = ref(db, 'users/' + currentUserId);
+            set(userRef, {
+                totalWorkouts,
+                remaining,
+                history,
+                lastUpdated: serverTimestamp()
+            });
         }
 
         function updateUI() {
@@ -122,36 +174,68 @@
                 alert('Абонемент закончился! Оплатите новый период.');
                 return;
             }
-
             remaining--;
             const now = new Date();
-            const options = { day: 'numeric', month: 'long' };
-            const dateStr = now.toLocaleDateString('ru-RU', options);
+            const dateStr = now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
             const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-            
             history.push({ date: dateStr, time: timeStr });
-            saveData();
+            saveDataToFirebase();
             updateUI();
         });
 
         undoBtn.addEventListener('click', () => {
-            if (history.length > 0) {
-                if(confirm('Отменить последнюю отмеченную тренировку?')) {
-                    history.pop();
-                    remaining++;
-                    saveData();
-                    updateUI();
-                }
+            if (history.length > 0 && confirm('Отменить последнюю отмеченную тренировку?')) {
+                history.pop();
+                remaining++;
+                saveDataToFirebase();
+                updateUI();
             }
         });
 
         resetBtn.addEventListener('click', () => {
-            if(confirm(`Сбросить счетчик до ${totalWorkouts} тренировок и очистить историю?`)) {
+            if (confirm(`Сбросить счетчик до ${totalWorkouts} тренировок и очистить историю?`)) {
                 remaining = totalWorkouts;
                 history = [];
-                saveData();
+                saveDataToFirebase();
                 updateUI();
             }
+        });
+
+        exportBtn.addEventListener('click', () => {
+            const data = { totalWorkouts, remaining, history, exportDate: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `trenirovki_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            alert('Файл сохранён! Храните его в надёжном месте.');
+        });
+
+        importBtn.addEventListener('click', () => importFile.click());
+
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (confirm('Загрузить данные из файла? Текущие данные будут заменены.')) {
+                        totalWorkouts = data.totalWorkouts || DEFAULT_WORKOUTS;
+                        remaining = data.remaining !== undefined ? data.remaining : totalWorkouts;
+                        history = data.history || [];
+                        saveDataToFirebase();
+                        updateUI();
+                        alert('Данные успешно загружены!');
+                    }
+                } catch {
+                    alert('Ошибка чтения файла. Убедитесь, что это корректный JSON.');
+                }
+            };
+            reader.readAsText(file);
+            importFile.value = '';
         });
 
         settingsBtn.addEventListener('click', () => {
@@ -159,40 +243,25 @@
             modalOverlay.classList.add('active');
         });
 
-        cancelBtn.addEventListener('click', () => {
-            modalOverlay.classList.remove('active');
-        });
+        cancelBtn.addEventListener('click', () => modalOverlay.classList.remove('active'));
 
         modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) {
-                modalOverlay.classList.remove('active');
-            }
+            if (e.target === modalOverlay) modalOverlay.classList.remove('active');
         });
 
         saveBtn.addEventListener('click', () => {
             const newValue = parseInt(workoutsInput.value);
-            
-            if (isNaN(newValue) || newValue < 1) {
-                alert('Введите число больше 0');
-                return;
-            }
-
-            if (newValue > 999) {
-                alert('Максимум 999 тренировок');
-                return;
-            }
-
-            if (confirm(`Начать новый период с ${newValue} тренировками? Текущая история будет очищена.`)) {
+            if (isNaN(newValue) || newValue < 1) { alert('Введите число больше 0'); return; }
+            if (newValue > 999) { alert('Максимум 999 тренировок'); return; }
+            if (confirm(`Начать новый период с ${newValue} тренировками? История будет очищена.`)) {
                 totalWorkouts = newValue;
                 remaining = newValue;
                 history = [];
-                saveData();
+                saveDataToFirebase();
                 updateUI();
                 modalOverlay.classList.remove('active');
             }
         });
-
-        loadData();
     </script>
 
     <style>
@@ -208,7 +277,24 @@
             min-height: 100vh;
             box-sizing: border-box;
         }
-
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 50vh;
+            color: #94a3b8;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #334155;
+            border-top-color: #4ade80;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
         .header {
             width: 100%;
             max-width: 400px;
@@ -217,13 +303,7 @@
             align-items: center;
             margin-bottom: 30px;
         }
-
-        h1 {
-            font-size: 24px;
-            margin: 0;
-            color: #e0e0e0;
-        }
-
+        h1 { font-size: 24px; margin: 0; color: #e0e0e0; }
         .settings-btn {
             background: #1e293b;
             border: none;
@@ -235,14 +315,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.2s, background 0.2s;
         }
-
-        .settings-btn:active {
-            transform: scale(0.9);
-            background: #334155;
-        }
-
+        .settings-btn:active { transform: scale(0.9); background: #334155; }
         .counter-card {
             background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
             width: 100%;
@@ -253,7 +327,6 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             margin-bottom: 30px;
         }
-
         .counter-number {
             font-size: 96px;
             font-weight: 800;
@@ -262,57 +335,33 @@
             color: #4ade80;
             transition: color 0.3s;
         }
-
-        .counter-number.zero {
-            color: #f87171;
-        }
-
-        .counter-text {
-            font-size: 18px;
-            color: #cbd5e1;
-            margin-top: 10px;
-        }
-
+        .counter-number.zero { color: #f87171; }
+        .counter-text { font-size: 18px; color: #cbd5e1; margin-top: 10px; }
         .buttons-container {
             width: 100%;
             max-width: 400px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 12px;
             margin-bottom: 30px;
         }
-
         button {
-            padding: 18px;
-            font-size: 18px;
+            padding: 16px;
+            font-size: 17px;
             font-weight: 600;
             border: none;
             border-radius: 16px;
             cursor: pointer;
-            transition: transform 0.1s, opacity 0.2s;
             width: 100%;
         }
-
-        button:active {
-            transform: scale(0.97);
-            opacity: 0.8;
-        }
-
-        .btn-primary {
-            background-color: #4ade80;
-            color: #064e3b;
-        }
-
-        .btn-undo {
-            background-color: #fbbf24;
-            color: #78350f;
-        }
-
-        .btn-reset {
-            background-color: #334155;
-            color: #f8fafc;
-        }
-
+        button:active { transform: scale(0.97); opacity: 0.8; }
+        .btn-primary { background-color: #4ade80; color: #064e3b; }
+        .btn-undo { background-color: #fbbf24; color: #78350f; }
+        .btn-reset { background-color: #334155; color: #f8fafc; }
+        .btn-export { background-color: #0ea5e9; color: #0c4a6e; }
+        .btn-import { background-color: #8b5cf6; color: #4c1d95; }
+        .btn-cancel { background-color: #334155; color: #f8fafc; }
+        .btn-save { background-color: #4ade80; color: #064e3b; }
         .history-card {
             background-color: #1e293b;
             width: 100%;
@@ -321,21 +370,8 @@
             padding: 20px;
             box-sizing: border-box;
         }
-
-        .history-title {
-            font-size: 18px;
-            margin: 0 0 15px 0;
-            color: #94a3b8;
-        }
-
-        .history-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
+        .history-title { font-size: 18px; margin: 0 0 15px 0; color: #94a3b8; }
+        .history-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
         .history-item {
             background-color: #0f172a;
             padding: 12px 15px;
@@ -345,23 +381,13 @@
             justify-content: space-between;
             font-size: 15px;
         }
-
         .history-date { color: #e2e8f0; }
         .history-time { color: #64748b; }
-        
-        .empty-history {
-            color: #64748b;
-            text-align: center;
-            font-style: italic;
-        }
-
+        .empty-history { color: #64748b; text-align: center; font-style: italic; }
         .modal-overlay {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0, 0, 0, 0.7);
             z-index: 100;
             align-items: center;
@@ -369,11 +395,7 @@
             padding: 20px;
             box-sizing: border-box;
         }
-
-        .modal-overlay.active {
-            display: flex;
-        }
-
+        .modal-overlay.active { display: flex; }
         .modal {
             background: #1e293b;
             border-radius: 20px;
@@ -382,19 +404,8 @@
             max-width: 360px;
             box-shadow: 0 20px 50px rgba(0,0,0,0.6);
         }
-
-        .modal h2 {
-            margin: 0 0 10px 0;
-            font-size: 22px;
-            color: #f8fafc;
-        }
-
-        .modal p {
-            margin: 0 0 20px 0;
-            color: #94a3b8;
-            font-size: 15px;
-        }
-
+        .modal h2 { margin: 0 0 10px 0; font-size: 22px; color: #f8fafc; }
+        .modal p { margin: 0 0 20px 0; color: #94a3b8; font-size: 15px; }
         .modal input {
             width: 100%;
             padding: 16px;
@@ -408,32 +419,9 @@
             text-align: center;
             font-weight: 600;
         }
-
-        .modal input:focus {
-            outline: none;
-            border-color: #4ade80;
-        }
-
-        .modal-buttons {
-            display: flex;
-            gap: 10px;
-        }
-
-        .modal-buttons button {
-            flex: 1;
-            padding: 14px;
-            font-size: 16px;
-        }
-
-        .btn-cancel {
-            background-color: #334155;
-            color: #f8fafc;
-        }
-
-        .btn-save {
-            background-color: #4ade80;
-            color: #064e3b;
-        }
+        .modal input:focus { outline: none; border-color: #4ade80; }
+        .modal-buttons { display: flex; gap: 10px; }
+        .modal-buttons button { flex: 1; padding: 14px; font-size: 16px; }
     </style>
 </body>
 </html>
