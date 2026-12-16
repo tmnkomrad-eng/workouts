@@ -1,0 +1,350 @@
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: #121212;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #121212;
+    color: #ffffff;
+    margin: 0;
+    padding: 20px;
+    padding-top: calc(20px + env(safe-area-inset-top, 0px));
+    padding-bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.header {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-size: 22px;
+    margin: 0;
+    color: #e0e0e0;
+}
+
+.settings-btn {
+    background: #1e293b;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.settings-btn:active {
+    transform: scale(0.9);
+    background: #334155;
+}
+
+.login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-card {
+    background: #1e293b;
+    border-radius: 20px;
+    padding: 30px 20px;
+    text-align: center;
+    width: 100%;
+}
+
+.login-card h2 {
+    margin: 0 0 10px 0;
+    font-size: 20px;
+}
+
+.login-card p {
+    margin: 0 0 20px 0;
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.btn-google {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    color: #1f1f1f;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    width: auto;
+}
+
+.btn-google:active {
+    transform: scale(0.97);
+}
+
+.user-bar {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1e293b;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #cbd5e1;
+    overflow: hidden;
+}
+
+.user-info img {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+
+.btn-logout {
+    background: transparent;
+    border: 1px solid #475569;
+    color: #94a3b8;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    width: auto;
+}
+
+.btn-logout:active {
+    background: #334155;
+}
+
+.counter-card {
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+    width: 100%;
+    max-width: 400px;
+    border-radius: 20px;
+    padding: 30px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.counter-number {
+    font-size: 80px;
+    font-weight: 800;
+    line-height: 1;
+    margin: 0;
+    color: #4ade80;
+}
+
+.counter-number.zero {
+    color: #f87171;
+}
+
+.counter-text {
+    font-size: 16px;
+    color: #cbd5e1;
+    margin-top: 8px;
+}
+
+.buttons-container {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+button {
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    width: 100%;
+}
+
+button:active {
+    transform: scale(0.97);
+    opacity: 0.8;
+}
+
+.btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-row button {
+    font-size: 15px;
+    padding: 12px;
+}
+
+.btn-primary {
+    background-color: #4ade80;
+    color: #064e3b;
+}
+
+.btn-undo {
+    background-color: #fbbf24;
+    color: #78350f;
+}
+
+.btn-reset {
+    background-color: #334155;
+    color: #f8fafc;
+}
+
+.btn-export {
+    background-color: #0ea5e9;
+    color: #0c4a6e;
+}
+
+.btn-import {
+    background-color: #8b5cf6;
+    color: #4c1d95;
+}
+
+.btn-cancel {
+    background-color: #334155;
+    color: #f8fafc;
+}
+
+.btn-save {
+    background-color: #4ade80;
+    color: #064e3b;
+}
+
+.history-card {
+    background-color: #1e293b;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 20px;
+    padding: 20px;
+}
+
+.history-title {
+    font-size: 18px;
+    margin: 0 0 15px 0;
+    color: #94a3b8;
+}
+
+.history-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.history-item {
+    background-color: #0f172a;
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+}
+
+.history-date {
+    color: #e2e8f0;
+}
+
+.history-time {
+    color: #64748b;
+}
+
+.empty-history {
+    color: #64748b;
+    text-align: center;
+    font-style: italic;
+}
+
+.modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal {
+    background: #1e293b;
+    border-radius: 20px;
+    padding: 30px 25px;
+    width: 100%;
+    max-width: 360px;
+}
+
+.modal h2 {
+    margin: 0 0 10px 0;
+    font-size: 22px;
+}
+
+.modal p {
+    margin: 0 0 20px 0;
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.modal input {
+    width: 100%;
+    padding: 16px;
+    font-size: 20px;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    background: #0f172a;
+    color: #fff;
+    margin-bottom: 20px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.modal-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-buttons button {
+    flex: 1;
+    padding: 14px;
+    font-size: 16px;
+}
