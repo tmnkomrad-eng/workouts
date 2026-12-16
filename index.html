@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -15,12 +15,21 @@
     <meta name="apple-mobile-web-app-title" content="Тренировки">
 
     <link rel="stylesheet" href="styles.css">
+
+    <!-- Мгновенное применение темы до отрисовки (без мигания) -->
+    <script>
+        const savedTheme = localStorage.getItem('workoutTheme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    </script>
 </head>
 <body>
 
     <div class="header">
         <h1>💪 Мои тренировки</h1>
-        <button class="settings-btn" id="settingsBtn" title="Настройки">⚙️</button>
+        <div class="header-actions">
+            <button class="icon-btn" id="themeToggle" title="Сменить тему">🌙</button>
+            <button class="icon-btn" id="settingsBtn" title="Настройки">⚙️</button>
+        </div>
     </div>
 
     <!-- Экран входа -->
@@ -45,15 +54,29 @@
             <button class="btn-logout" id="logoutBtn">Выйти</button>
         </div>
 
-        <div class="counter-card">
+        <!-- Таймер активной тренировки -->
+        <div class="timer-card" id="timerCard" style="display: none;">
+            <div class="timer-label">🔥 Тренировка идёт</div>
+            <div class="timer-display" id="timerDisplay">00:00:00</div>
+            <div class="timer-buttons">
+                <button class="btn-finish" id="finishBtn">Завершить ✅</button>
+                <button class="btn-cancel" id="cancelWorkoutBtn">Отменить</button>
+            </div>
+        </div>
+
+        <div class="counter-card" id="counterCard">
             <p class="counter-number" id="counter">4</p>
             <p class="counter-text" id="counterText">из 4 тренировок осталось</p>
         </div>
 
         <div class="buttons-container">
-            <button class="btn-primary" id="markBtn">Отметить тренировку ✅</button>
+            <button class="btn-primary" id="startBtn">Начать тренировку ▶️</button>
             <button class="btn-undo" id="undoBtn" style="display: none;">Отменить последнее ❌</button>
             <button class="btn-reset" id="resetBtn">Новый период 🔄</button>
+            <div class="btn-row">
+                <button class="btn-stats" id="statsBtn">📊 Статистика</button>
+                <button class="btn-archive" id="archiveBtn">📅 История</button>
+            </div>
             <div class="btn-row">
                 <button class="btn-export" id="exportBtn">📤 Экспорт</button>
                 <button class="btn-import" id="importBtn">📥 Импорт</button>
@@ -62,18 +85,18 @@
         </div>
 
         <div class="history-card">
-            <h3 class="history-title">История посещений</h3>
+            <h3 class="history-title">Текущий период</h3>
             <ul class="history-list" id="historyList">
                 <li class="empty-history">Пока нет посещений</li>
             </ul>
         </div>
     </div>
 
-    <!-- Модальное окно настроек -->
+    <!-- Модалка настроек -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal">
             <h2>⚙️ Настройки</h2>
-            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново.</p>
+            <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново (история за всё время сохранится).</p>
             <input type="number" id="workoutsInput" min="1" max="999" value="4">
             <div class="modal-buttons">
                 <button class="btn-cancel" id="cancelBtn">Отмена</button>
@@ -82,7 +105,38 @@
         </div>
     </div>
 
-    <!-- Подключение скрипта -->
+    <!-- Модалка статистики -->
+    <div class="modal-overlay" id="statsModal">
+        <div class="modal modal-wide">
+            <div class="modal-head">
+                <h2>📊 <span id="statsMonthLabel">Статистика</span></h2>
+                <button class="modal-close" id="statsClose">✕</button>
+            </div>
+            <div class="stats-grid" id="statsCalendar"></div>
+            <div class="stats-info" id="statsInfo"></div>
+            <p class="stats-legend"><span class="dot dot-active"></span> тренировка &nbsp; <span class="dot dot-today"></span> сегодня</p>
+        </div>
+    </div>
+
+    <!-- Модалка истории за всё время -->
+    <div class="modal-overlay" id="archiveModal">
+        <div class="modal modal-wide">
+            <div class="modal-head">
+                <h2>📅 История за всё время</h2>
+                <button class="modal-close" id="archiveClose">✕</button>
+            </div>
+            <select id="archiveFilter" class="filter-select">
+                <option value="all">Всё время</option>
+                <option value="30">Последние 30 дней</option>
+                <option value="90">Последние 3 месяца</option>
+                <option value="180">Последние 6 месяцев</option>
+            </select>
+            <ul class="history-list archive-list" id="archiveList">
+                <li class="empty-history">Пока нет записей</li>
+            </ul>
+        </div>
+    </div>
+
     <script type="module" src="app.js"></script>
 </body>
 </html>
