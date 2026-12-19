@@ -14,6 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Тренировки">
 
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
 
     <!-- Мгновенное применение темы до отрисовки (без мигания) -->
@@ -98,6 +99,7 @@
             <h2>⚙️ Настройки</h2>
             <p>Укажите количество тренировок в периоде. При сохранении текущий период начнётся заново (история за всё время сохранится).</p>
             <input type="number" id="workoutsInput" min="1" max="999" value="4">
+            <p class="notif-status" id="notifStatus"></p>
             <div class="modal-buttons">
                 <button class="btn-cancel" id="cancelBtn">Отмена</button>
                 <button class="btn-save" id="saveBtn">Сохранить</button>

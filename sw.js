@@ -1,5 +1,8 @@
-const CACHE = 'trenirovki-v2';
+const CACHE = 'trenirovki-v3';
 const STATIC = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+
+// app.js может быть модулем с import'ами — кеш/сеть для него отдельно не кешируем содержимое,
+// но при попадании в fetch он обслуживается общим правилом ниже.
 
 // ===== ЖИВОЙ ТАЙМЕР В УВЕДОМЛЕНИИ (экран блокировки) =====
 let timerData = null; // { start, tag }
@@ -29,7 +32,17 @@ async function showTimerNotification() {
             requireInteraction: true,
             data: { openUrl: './' }
         });
-    } catch (err) { console.error('showNotification failed:', err); }
+        notifyPage({ type: 'TIMER_NOTIF_OK' });
+    } catch (err) {
+        console.error('showNotification failed:', err);
+        notifyPage({ type: 'TIMER_NOTIF_ERR', error: String(err && err.message || err) });
+    }
+}
+
+function notifyPage(msg) {
+    self.clients.matchAll({ includeUncontrolled: true }).then(list => {
+        list.forEach(c => c.postMessage(msg));
+    }).catch(() => {});
 }
 
 function fmt(ms) {

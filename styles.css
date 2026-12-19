@@ -126,6 +126,7 @@ button:active { transform: scale(0.97); opacity: .8; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .modal h2 { margin: 0; font-size: 22px; }
 .modal p { margin: 0 0 20px 0; color: var(--muted); font-size: 15px; }
+.notif-status { min-height: 20px; margin: 14px 0 0 0; font-size: 13px; color: var(--muted); text-align: center; word-break: break-word; }
 .modal-close { background: var(--card2); border: none; width: 36px; height: 36px; border-radius: 10px; font-size: 18px; cursor: pointer; color: var(--text); width: auto; padding: 0 12px; }
 .modal input { width: 100%; padding: 16px; font-size: 20px; border: 2px solid var(--border); border-radius: 12px; background: var(--card2); color: var(--text); margin-bottom: 20px; text-align: center; font-weight: 600; }
 .modal-buttons { display: flex; gap: 12px; }
