@@ -137,6 +137,60 @@ function saveDataToFirebase() {
     set(userRef, { totalWorkouts, remaining, history, archive, theme: document.documentElement.getAttribute('data-theme'), lastUpdated: serverTimestamp() });
 }
 
+// ===== SERVICE WORKER + УВЕДОМЛЕНИЯ (таймер на экране блокировки) =====
+const TIMER_TAG = 'workout-timer';
+let swReg = null;
+
+async function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+        swReg = await navigator.serviceWorker.register('./sw.js');
+        await navigator.serviceWorker.ready;
+    } catch (e) { console.error('SW registration failed:', e); }
+}
+registerSW();
+
+async function ensureNotifyPermission() {
+    if (!('Notification' in window)) return false;
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') return false;
+    const res = await Notification.requestPermission();
+    return res === 'granted';
+}
+
+function postToSW(msg) {
+    const target = swReg && swReg.active ? swReg.active : (navigator.serviceWorker && navigator.serviceWorker.controller);
+    if (target) target.postMessage(msg);
+}
+
+// Страховочный интервал: если Service Worker недоступен, уведомление обновляет страница
+let notifInterval = null;
+function startLockscreenTimer(startTs) {
+    postToSW({ type: 'TIMER_START', start: startTs, tag: TIMER_TAG });
+    const swActive = !!(swReg && swReg.active) || !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    if (!swActive && 'Notification' in window && Notification.permission === 'granted') {
+        clearInterval(notifInterval);
+        let lastSec = -1;
+        notifInterval = setInterval(() => {
+            const sec = Math.floor((Date.now() - startTs) / 1000);
+            if (sec !== lastSec) {
+                lastSec = sec;
+                try { new Notification('🔥 Тренировка идёт', { body: '⏱ ' + fmt(sec * 1000), tag: TIMER_TAG, icon: './icon-192.png', silent: true, requireInteraction: true }); } catch (e) {}
+            }
+        }, 1000);
+    }
+}
+function stopLockscreenTimer() {
+    postToSW({ type: 'TIMER_STOP', tag: TIMER_TAG });
+    clearInterval(notifInterval);
+    notifInterval = null;
+    if ('Notification' in window) {
+        try {
+            navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: TIMER_TAG }).then(l => l.forEach(n => n.close())));
+        } catch (e) {}
+    }
+}
+
 // ===== ТАЙМЕР =====
 function fmt(ms) {
     const s = Math.floor(ms / 1000);
@@ -148,9 +202,16 @@ function fmt(ms) {
 function tick() { timerDisplay.textContent = fmt(Date.now() - activeStart); }
 function restoreTimer() {
     const saved = localStorage.getItem('activeWorkoutStart');
-    if (saved) { activeStart = parseInt(saved); timerCard.style.display = 'block'; $('counterCard').style.display = 'none'; tick(); timerInterval = setInterval(tick, 1000); }
+    if (saved) {
+        activeStart = parseInt(saved);
+        timerCard.style.display = 'block';
+        $('counterCard').style.display = 'none';
+        tick();
+        timerInterval = setInterval(tick, 1000);
+        if ('Notification' in window && Notification.permission === 'granted') startLockscreenTimer(activeStart);
+    }
 }
-startBtn.addEventListener('click', () => {
+startBtn.addEventListener('click', async () => {
     if (remaining <= 0) { alert('Абонемент закончился! Оплатите новый период.'); return; }
     activeStart = Date.now();
     localStorage.setItem('activeWorkoutStart', String(activeStart));
@@ -158,6 +219,9 @@ startBtn.addEventListener('click', () => {
     $('counterCard').style.display = 'none';
     tick();
     timerInterval = setInterval(tick, 1000);
+    // Запрашиваем разрешение и запускаем таймер на экране блокировки
+    const ok = await ensureNotifyPermission();
+    if (ok) startLockscreenTimer(activeStart);
 });
 cancelWorkoutBtn.addEventListener('click', () => {
     if (confirm('Отменить начатую тренировку?')) stopTimer(false);
@@ -166,6 +230,7 @@ finishBtn.addEventListener('click', () => stopTimer(true));
 
 function stopTimer(save) {
     clearInterval(timerInterval);
+    stopLockscreenTimer();
     const startTs = activeStart;
     activeStart = null;
     localStorage.removeItem('activeWorkoutStart');

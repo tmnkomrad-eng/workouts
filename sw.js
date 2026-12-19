@@ -1,5 +1,59 @@
-const CACHE = 'trenirovki-v1';
+const CACHE = 'trenirovki-v2';
 const STATIC = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+
+// ===== ЖИВОЙ ТАЙМЕР В УВЕДОМЛЕНИИ (экран блокировки) =====
+let timerData = null; // { start, tag }
+
+self.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'TIMER_START') {
+        timerData = { start: d.start, tag: d.tag || 'workout-timer' };
+        showTimerNotification();
+    } else if (d.type === 'TIMER_STOP') {
+        timerData = null;
+        self.registration.getNotifications({ tag: d.tag || 'workout-timer' })
+            .then(list => list.forEach(n => n.close()));
+    }
+});
+
+async function showTimerNotification() {
+    if (!timerData) return;
+    const elapsed = fmt(Date.now() - timerData.start);
+    try {
+        await self.registration.showNotification('🔥 Тренировка идёт', {
+            tag: timerData.tag,
+            body: `⏱ ${elapsed}`,
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            silent: true,
+            requireInteraction: true,
+            data: { openUrl: './' }
+        });
+    } catch (err) { console.error('showNotification failed:', err); }
+}
+
+function fmt(ms) {
+    const s = Math.floor(ms / 1000);
+    const h = String(Math.floor(s / 3600)).padStart(2, '0');
+    const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return `${h}:${m}:${sec}`;
+}
+
+// Обновляем уведомление каждую секунду — таймер «живёт» на экране блокировки
+setInterval(() => { if (timerData) showTimerNotification(); }, 1000);
+
+self.addEventListener('notificationclick', (e) => {
+    e.notification.close();
+    e.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+            for (const c of list) {
+                if ('focus' in c) return c.focus();
+            }
+            if (self.clients.openWindow) return self.clients.openWindow('./');
+        })
+    );
+});
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(STATIC)));
