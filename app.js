@@ -137,6 +137,116 @@ function saveDataToFirebase() {
     set(userRef, { totalWorkouts, remaining, history, archive, theme: document.documentElement.getAttribute('data-theme'), lastUpdated: serverTimestamp() });
 }
 
+// ===== SERVICE WORKER + УВЕДОМЛЕНИЯ (таймер на экране блокировки) =====
+const TIMER_TAG = 'workout-timer';
+let swReg = null;
+
+// Индикатор состояния в настройках
+const notifStatusEl = $('notifStatus');
+function setNotifStatus(html) { if (notifStatusEl) notifStatusEl.innerHTML = html; }
+
+function isSecureForSW() {
+    return window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+}
+
+// Диагностика: показываем в «Настройках», что именно не так
+function updateNotifDiag() {
+    if (!notifStatusEl) return;
+    const secure = isSecureForSW();
+    const hasSW = 'serviceWorker' in navigator;
+    const hasNotif = 'Notification' in window;
+    let line = '';
+    if (!secure) {
+        line = '⚠️ Нужен https:// — по http:// уведомления не работают';
+    } else if (!hasSW || !hasNotif) {
+        line = '⚠️ Браузер не поддерживает уведомления. Откройте в Chrome';
+    } else {
+        const p = Notification.permission;
+        line = p === 'granted' ? '✅ Уведомления разрешены'
+             : p === 'denied' ? '❌ Уведомления заблокированы. Разрешите: ⋮ → Настройки сайтов → Разрешения → Уведомления'
+             : 'ℹ️ Разрешение на уведомления появится при нажатии «Начать тренировку»';
+        if (swReg) line += ' · Service worker ✅';
+    }
+    setNotifStatus(line);
+}
+
+async function registerSW() {
+    if (!isSecureForSW() || !('serviceWorker' in navigator)) { updateNotifDiag(); return; }
+    try {
+        swReg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await navigator.serviceWorker.ready;
+    } catch (e) { console.error('SW registration failed:', e); }
+    updateNotifDiag();
+}
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('controllerchange', () => {
+    navigator.serviceWorker.getRegistration('./').then(r => { if (r) swReg = r; updateNotifDiag(); });
+});
+// Регистрируем SW сразу, а не только после входа — чтобы он был готов к первому нажатию
+registerSW();
+
+async function ensureNotifyPermission() {
+    if (!('Notification' in window)) { updateNotifDiag(); return false; }
+    if (Notification.permission === 'granted') { updateNotifDiag(); return true; }
+    if (Notification.permission === 'denied') {
+        updateNotifDiag();
+        alert('Уведомления для этого сайта заблокированы в браузере.\n\nКак включить в Chrome (Android):\n1. Нажмите ⋮ (три точки) в адресной строке\n2. «Настройки сайтов» (или значок замка → «Разрешения») \n3. Найдите «Уведомления» → Разрешить');
+        return false;
+    }
+    const res = await Notification.requestPermission();
+    updateNotifDiag();
+    return res === 'granted';
+}
+
+function getSWWorker() {
+    if (swReg && swReg.active) return swReg.active;
+    if (swReg && swReg.waiting) return swReg.waiting;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) return navigator.serviceWorker.controller;
+    return null;
+}
+
+function postToSW(msg) {
+    const target = getSWWorker();
+    if (target) target.postMessage(msg);
+}
+
+// Ответы от service worker (подтверждение/ошибки показа уведомления)
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'TIMER_NOTIF_OK') setNotifStatus('✅ Таймер показан на экране блокировки');
+    if (d.type === 'TIMER_NOTIF_ERR') {
+        console.error('SW notification error:', d.error);
+        setNotifStatus('⚠️ Ошибка уведомления: ' + d.error);
+    }
+});
+
+// Страховочный интервал: если Service Worker недоступен, уведомление обновляет страница
+let notifInterval = null;
+function startLockscreenTimer(startTs) {
+    postToSW({ type: 'TIMER_START', start: startTs, tag: TIMER_TAG });
+    const swActive = !!(swReg && swReg.active) || !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    if (!swActive && 'Notification' in window && Notification.permission === 'granted') {
+        clearInterval(notifInterval);
+        let lastSec = -1;
+        notifInterval = setInterval(() => {
+            const sec = Math.floor((Date.now() - startTs) / 1000);
+            if (sec !== lastSec) {
+                lastSec = sec;
+                try { new Notification('🔥 Тренировка идёт', { body: '⏱ ' + fmt(sec * 1000), tag: TIMER_TAG, icon: './icon-192.png', silent: true, requireInteraction: true }); } catch (e) {}
+            }
+        }, 1000);
+    }
+}
+function stopLockscreenTimer() {
+    postToSW({ type: 'TIMER_STOP', tag: TIMER_TAG });
+    clearInterval(notifInterval);
+    notifInterval = null;
+    if ('Notification' in window) {
+        try {
+            navigator.serviceWorker.getRegistration().then(r => r && r.getNotifications({ tag: TIMER_TAG }).then(l => l.forEach(n => n.close())));
+        } catch (e) {}
+    }
+}
+
 // ===== ТАЙМЕР =====
 function fmt(ms) {
     const s = Math.floor(ms / 1000);
@@ -148,16 +258,44 @@ function fmt(ms) {
 function tick() { timerDisplay.textContent = fmt(Date.now() - activeStart); }
 function restoreTimer() {
     const saved = localStorage.getItem('activeWorkoutStart');
-    if (saved) { activeStart = parseInt(saved); timerCard.style.display = 'block'; $('counterCard').style.display = 'none'; tick(); timerInterval = setInterval(tick, 1000); }
+    if (saved) {
+        activeStart = parseInt(saved);
+        timerCard.style.display = 'block';
+        $('counterCard').style.display = 'none';
+        tick();
+        timerInterval = setInterval(tick, 1000);
+        if ('Notification' in window && Notification.permission === 'granted') startLockscreenTimer(activeStart);
+    }
 }
-startBtn.addEventListener('click', () => {
+// Прогрев gesture-контекста: синхронный запрос разрешения сразу внутри клика.
+// На Android Chrome промпт может не появиться, если requestPermission вызывается
+// после await'ов — поэтому сначала синхронно, при необходимости повторяем позже.
+function requestNotifSync() {
+    if (!('Notification' in window)) return 'unsupported';
+    if (Notification.permission === 'granted') return 'granted';
+    try { Notification.requestPermission(); } catch (e) {}
+    return Notification.permission;
+}
+
+startBtn.addEventListener('click', async () => {
     if (remaining <= 0) { alert('Абонемент закончился! Оплатите новый период.'); return; }
+    // 1. Разрешение на уведомления — СРАЗУ, пока клик ещё «активен»
+    const permNow = requestNotifSync();
     activeStart = Date.now();
     localStorage.setItem('activeWorkoutStart', String(activeStart));
     timerCard.style.display = 'block';
     $('counterCard').style.display = 'none';
     tick();
     timerInterval = setInterval(tick, 1000);
+    // 2. Ждём ответ пользователя на системный промпт (если он был показан)
+    if (permNow === 'default') {
+        const ok = await ensureNotifyPermission();
+        if (ok) startLockscreenTimer(activeStart);
+    } else if (permNow === 'granted') {
+        startLockscreenTimer(activeStart);
+    } else {
+        updateNotifDiag();
+    }
 });
 cancelWorkoutBtn.addEventListener('click', () => {
     if (confirm('Отменить начатую тренировку?')) stopTimer(false);
@@ -166,6 +304,7 @@ finishBtn.addEventListener('click', () => stopTimer(true));
 
 function stopTimer(save) {
     clearInterval(timerInterval);
+    stopLockscreenTimer();
     const startTs = activeStart;
     activeStart = null;
     localStorage.removeItem('activeWorkoutStart');
