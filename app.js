@@ -219,29 +219,40 @@ function postToSW(msg) {
 // Ответы от service worker (подтверждение/ошибки показа уведомления)
 navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', (e) => {
     const d = e.data || {};
-    if (d.type === 'TIMER_NOTIF_OK') setNotifStatus('✅ Таймер показан на экране блокировки');
+    if (d.type === 'TIMER_NOTIF_OK') { swConfirmedNotif = true; setNotifStatus('✅ Таймер показан на экране блокировки'); }
     if (d.type === 'TIMER_NOTIF_ERR') {
         console.error('SW notification error:', d.error);
         setNotifStatus('⚠️ Ошибка уведомления: ' + d.error);
     }
+    // Страховка: если страница контролируется SW, но сам он не отвечает на сообщения
+    // (старый «сиротский» worker после обновления) — уведомление покажет страница через 3 сек.
 });
 
-// Страховочный интервал: если Service Worker недоступен, уведомление обновляет страница
+// Страховочный интервал: если Service Worker не показал уведомление, его обновляет страница
 let notifInterval = null;
+let swConfirmedNotif = false;
+
 function startLockscreenTimer(startTs) {
+    swConfirmedNotif = false;
     postToSW({ type: 'TIMER_START', start: startTs, tag: TIMER_TAG });
-    const swActive = !!(swReg && swReg.active) || !!(navigator.serviceWorker && navigator.serviceWorker.controller);
-    if (!swActive && 'Notification' in window && Notification.permission === 'granted') {
+    // Если SW в течение 3 сек не подтвердил показ уведомления — включаем страховку страницы.
+    // Это лечит случай, когда SW установлен, но ещё не «контролирует» вкладку (после обновления).
+    setTimeout(() => {
+        if (swConfirmedNotif || activeStart !== startTs) return;
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        setNotifStatus('ℹ️ Показываю таймер со страницы (перезагрузите страницу для режима SW)');
         clearInterval(notifInterval);
         let lastSec = -1;
-        notifInterval = setInterval(() => {
+        const showOnce = () => {
             const sec = Math.floor((Date.now() - startTs) / 1000);
             if (sec !== lastSec) {
                 lastSec = sec;
                 try { new Notification('🔥 Тренировка идёт', { body: '⏱ ' + fmt(sec * 1000), tag: TIMER_TAG, icon: './icon-192.png', silent: true, requireInteraction: true }); } catch (e) {}
             }
-        }, 1000);
-    }
+        };
+        showOnce();
+        notifInterval = setInterval(showOnce, 1000);
+    }, 3000);
 }
 function stopLockscreenTimer() {
     postToSW({ type: 'TIMER_STOP', tag: TIMER_TAG });
