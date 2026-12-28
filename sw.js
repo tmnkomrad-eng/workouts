@@ -1,4 +1,4 @@
-const CACHE = 'trenirovki-v5';
+const CACHE = 'trenirovki-v6';
 const STATIC = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 // app.js может быть модулем с import'ами — кеш/сеть для него отдельно не кешируем содержимое,
