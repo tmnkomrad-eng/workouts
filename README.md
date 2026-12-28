@@ -42,7 +42,7 @@
 
 Перейдите по ссылке с телефона или компьютера (нужен именно HTTPS — иначе Service Worker и уведомления не работают):
 
-👉 **[https://tmnkomrad-eng.github.io/moi-trenirovki/](https://tmnkomrad-eng.github.io/moi-trenirovki/)**
+👉 **[https://tmnkomrad-eng.github.io/workouts/](https://tmnkomrad-eng.github.io/workouts/)**
 
 ### Шаг 2. Войдите через Google
 
