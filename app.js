@@ -165,17 +165,24 @@ function updateNotifDiag() {
         line = p === 'granted' ? '✅ Уведомления разрешены'
              : p === 'denied' ? '❌ Уведомления заблокированы. Разрешите: ⋮ → Настройки сайтов → Разрешения → Уведомления'
              : 'ℹ️ Разрешение на уведомления появится при нажатии «Начать тренировку»';
-        if (swReg) line += ' · Service worker ✅';
+        if (swError) line += ' · ⚠️ SW не запущен: ' + swError;
+        else if (swReg && (swReg.active || swReg.waiting)) line += ' · Service worker ✅';
+        else line += ' · ⏳ Service worker ещё не активирован — перезагрузите страницу и попробуйте снова';
     }
     setNotifStatus(line);
 }
 
+let swError = '';
 async function registerSW() {
     if (!isSecureForSW() || !('serviceWorker' in navigator)) { updateNotifDiag(); return; }
     try {
         swReg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-        await navigator.serviceWorker.ready;
-    } catch (e) { console.error('SW registration failed:', e); }
+        // Не ждём .ready бесконечно — просто фиксируем статус
+        navigator.serviceWorker.ready.then(() => { updateNotifDiag(); }).catch(() => {});
+    } catch (e) {
+        swError = String(e && e.message || e);
+        console.error('SW registration failed:', e);
+    }
     updateNotifDiag();
 }
 navigator.serviceWorker && navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -280,7 +287,7 @@ function requestNotifSync() {
 startBtn.addEventListener('click', async () => {
     if (remaining <= 0) { alert('Абонемент закончился! Оплатите новый период.'); return; }
     // 1. Разрешение на уведомления — СРАЗУ, пока клик ещё «активен»
-    const permNow = requestNotifSync();
+    let permNow = requestNotifSync();
     activeStart = Date.now();
     localStorage.setItem('activeWorkoutStart', String(activeStart));
     timerCard.style.display = 'block';
@@ -289,13 +296,51 @@ startBtn.addEventListener('click', async () => {
     timerInterval = setInterval(tick, 1000);
     // 2. Ждём ответ пользователя на системный промпт (если он был показан)
     if (permNow === 'default') {
-        const ok = await ensureNotifyPermission();
-        if (ok) startLockscreenTimer(activeStart);
-    } else if (permNow === 'granted') {
+        // На Android Chrome синхронный вызов иногда не показывает промпт —
+        // дожидаемся реального результата Promise прямо из жеста
+        try { permNow = await Notification.requestPermission(); } catch (e) {}
+    }
+    if (permNow === 'granted') {
         startLockscreenTimer(activeStart);
+    } else if (permNow === 'unsupported') {
+        setNotifStatus('⚠️ Браузер не поддерживает уведомления');
     } else {
         updateNotifDiag();
+        alert('Не удалось получить разрешение на уведомления.\n\n' +
+            '1. Убедитесь, что адрес сайта начинается с https://\n' +
+            '2. Нажмите ⋮ в Chrome → «Настройки сайтов» → «Уведомления» → Разрешить\n' +
+            '3. Если вы ранее нажали «Блокировать» — сначала выберите «Сброс настроек» для этого сайта\n\n' +
+            'Текущий статус видно в ⚙️ Настройках внизу окна.');
     }
+});
+
+// ===== КНОПКА ТЕСТА УВЕДОМЛЕНИЙ (в настройках) =====
+const testNotifBtn = $('testNotifBtn');
+if (testNotifBtn) testNotifBtn.addEventListener('click', async () => {
+    if (!('Notification' in window)) { setNotifStatus('⚠️ Браузер не поддерживает уведомления'); return; }
+    let perm = Notification.permission;
+    if (perm !== 'granted') {
+        try { perm = await Notification.requestPermission(); } catch (e) {}
+    }
+    if (perm !== 'granted') {
+        setNotifStatus(perm === 'denied'
+            ? '❌ Уведомления заблокированы. ⋮ → Настройки сайтов → Уведомления → Разрешить'
+            : '⚠️ Разрешение не выдано');
+        return;
+    }
+    const swActive = !!(getSWWorker());
+    if (swActive) {
+        postToSW({ type: 'TEST_NOTIFICATION' });
+        setNotifStatus('✅ Тест отправлен через Service Worker' + (activeStart ? ' · идёт тренировка, таймер обновится' : ''));
+    } else {
+        try {
+            new Notification('🔔 Тест', { body: 'Уведомления работают! Но Service Worker не активен — перезагрузите страницу.', icon: './icon-192.png' });
+            setNotifStatus('✅ Показано тестовое уведомление · ⚠️ SW не активен (перезагрузите страницу ещё раз)');
+        } catch (e) {
+            setNotifStatus('⚠️ Ошибка: ' + e.message);
+        }
+    }
+    updateNotifDiag();
 });
 cancelWorkoutBtn.addEventListener('click', () => {
     if (confirm('Отменить начатую тренировку?')) stopTimer(false);

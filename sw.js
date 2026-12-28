@@ -1,4 +1,4 @@
-const CACHE = 'trenirovki-v3';
+const CACHE = 'trenirovki-v4';
 const STATIC = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 // app.js может быть модулем с import'ами — кеш/сеть для него отдельно не кешируем содержимое,
@@ -16,6 +16,15 @@ self.addEventListener('message', (e) => {
         timerData = null;
         self.registration.getNotifications({ tag: d.tag || 'workout-timer' })
             .then(list => list.forEach(n => n.close()));
+    } else if (d.type === 'TEST_NOTIFICATION') {
+        self.registration.showNotification(timerData ? '🔥 Тренировка идёт' : '🔔 Тест', {
+            body: timerData ? '⏱ ' + fmt(Date.now() - timerData.start) : 'Уведомления через Service Worker работают!',
+            tag: timerData ? timerData.tag : 'test-notif',
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            silent: true,
+            requireInteraction: true
+        }).catch(err => notifyPage({ type: 'TIMER_NOTIF_ERR', error: String(err && err.message || err) }));
     }
 });
 

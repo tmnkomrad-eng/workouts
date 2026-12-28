@@ -1,0 +1,10 @@
+{
+  "packageId": "com.trenirovki.app",
+  "host": "адрес-вашего-сайта.пример",
+  "name": "Тренировки",
+  "display": "standalone",
+  "startUrl": "/",
+  "iconUrl": "https://адрес-вашего-сайта.пример/icon-512.png",
+  "themeColor": "#1a1a2e",
+  "backgroundColor": "#1a1a2e"
+}
